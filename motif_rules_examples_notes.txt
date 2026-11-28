@@ -78,6 +78,14 @@ NOTATION
     are ONE motif; the count is the union of positions. "Direct" = the form that
     occurs first in the piece. Shown as  xN_dir  ⇅N_inv  ⊕N_all.
 
+3.2b SHARED TURNING NOTE (changed 2026-11-29)
+    [code, bwv_1005_4.xml] Direct and inverted occurrences are separate non-overlap tracks. A direct
+    run may start on the LAST note of an inverted one (and the other way round): in a V or A shaped
+    figure the turning note belongs to both gestures. Notes may still not be shared by two occurrences
+    of the SAME form, and one onset still counts once. Example (dictionary = search = 43):
+    c d e f g | d c b a g | a b c d  ->  +1+1+1+1;inv: cdefg, dcbag and gabcd (g shared by the 2nd
+    and the 3rd).
+
 3.3 [run]  abc abc | jih jih    ->  +1+1 : 2   (direct 2, inverted 0)
     The mirror voice sits at exactly the same onsets as the direct one -> the same
     positions -> counted once, shown as direct. In the current code the "both"

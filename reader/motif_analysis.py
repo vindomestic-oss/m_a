@@ -755,6 +755,42 @@ _MAX_TILING = 3
 from itertools import accumulate as _accumulate
 
 
+# Work budget of the pattern discovery (units ~ one element of a candidate pattern, about 2.5 us each).
+# A voice that runs for hundreds of notes without a rest (perpetual-motion pieces such as the
+# fast movements of the Bach violin sonatas) has O(n * L^2) candidates with L unlimited and never
+# finishes; there the pattern length is capped so that the work fits the budget (about 10 s).
+_DISCOVERY_BUDGET = 4_000_000
+
+
+def _auto_pat_len_cap(all_seqs, min_len=2, budget=_DISCOVERY_BUDGET):
+    """None when an unlimited pattern length fits the budget, else the largest max_pat_len that does."""
+    runs = []
+    for _vk, seq in all_seqs:
+        r = 0
+        col = []
+        for i in range(len(seq) - 1, -1, -1):
+            r = r + 1 if seq[i][6] else 0       # steps from i on that are contiguous (no rest)
+            col.append(r)
+        runs.extend(col)
+    if not runs:
+        return None
+
+    def cost(L):
+        return sum(m * (m + 1) // 2 for m in (min(r, L) for r in runs) if m >= min_len)
+
+    top = max(runs)
+    if cost(top) <= budget:
+        return None
+    lo, hi = min_len, top
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if cost(mid) <= budget:
+            lo = mid
+        else:
+            hi = mid - 1
+    return max(lo, 8)
+
+
 def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=None,
                  beat_dur_q=1.0, pickup_dur_q=0.0, all_seqs_full=None, rank_extra=None):
     """
@@ -769,6 +805,8 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
     Two occurrences of the same body at different metric phases are treated as distinct motifs.
     Window-shift and sub-pattern dominance deduplication operate on body only.
     """
+    if max_pat_len is None:
+        max_pat_len = _auto_pat_len_cap(all_seqs, min_len)
     # Step 1: collect raw positions per (body, start_phase) key per voice
     pat_voice_raw = defaultdict(lambda: defaultdict(list))
     for vi, (_vk, seq) in enumerate(all_seqs):
@@ -845,18 +883,21 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
                 absorbed.add(inv_key)
             # Sort: onset_q, then direct before inverted, then voice
             all_cands.sort(key=lambda x: (x[0], x[5], x[2]))
+            # Direct and inverted occurrences are separate non-overlap tracks: a direct run may start
+            # on the last note of an inverted one (the turning note of a V or A shape is shared).
             last_end_v = {}
             seen_oq = set()
             merged = []
             for onset_q, start, vi, nids, dp0_first, is_inv in all_cands:
-                if start < last_end_v.get(vi, -1):
+                tk = (vi, is_inv)
+                if start < last_end_v.get(tk, -1):
                     continue
                 if onset_q in seen_oq:
-                    last_end_v[vi] = start + ln + 1
+                    last_end_v[tk] = start + ln + 1
                     continue
                 merged.append((nids, dp0_first, is_inv, onset_q))
                 seen_oq.add(onset_q)
-                last_end_v[vi] = start + ln + 1
+                last_end_v[tk] = start + ln + 1
             pat_occs[result_key] = merged
 
     # Normalize non-merged entries to 4-tuples
@@ -1115,14 +1156,15 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
             all_cands.sort(key=lambda x: (x[0], x[5], x[2]))
             last_end_v = {}; seen_oq = set(); merged = []
             for onset_q, start, vi, nids, dp0_first, is_inv in all_cands:
-                if start < last_end_v.get(vi, -1):
+                tk = (vi, is_inv)
+                if start < last_end_v.get(tk, -1):
                     continue
                 if onset_q in seen_oq:
-                    last_end_v[vi] = start + ln + 1
+                    last_end_v[tk] = start + ln + 1
                     continue
                 merged.append((nids, dp0_first, is_inv, onset_q))
                 seen_oq.add(onset_q)
-                last_end_v[vi] = start + ln + 1
+                last_end_v[tk] = start + ln + 1
             if not merged:
                 continue
             direct_oqs = {oq for _n, _d, inv, oq in merged if not inv}
@@ -1631,11 +1673,14 @@ def _search_motif(query):
     _all_cands.sort(key=lambda x: (x[0], x[1], x[2]))
     _last_end_v = {}
     seen_onsets = set()
-    used_nids   = set()   # NIDs already claimed; prevents cross-voice note sharing
+    # NIDs already claimed; prevents note sharing between occurrences. Direct and inverted occurrences
+    # are separate tracks (same as _find_motifs): a direct run may start on the last note of an inverted one.
+    _used_by_form = {False: set(), True: set()}
     occs_with_onset = []
     is_inv_flags    = []
     for _oq, _inv, _vi, _i, _of, _ns, _nsi in _all_cands:
-        if _i < _last_end_v.get(_vi, -1):
+        used_nids = _used_by_form[bool(_inv)]
+        if _i < _last_end_v.get((_vi, bool(_inv)), -1):
             continue
         if _oq in seen_onsets:
             continue  # cross-onset dedup — don't advance last_end_v
@@ -1647,7 +1692,7 @@ def _search_motif(query):
         is_inv_flags.append(_inv)
         seen_onsets.add(_oq)
         used_nids.update(_ns)
-        _last_end_v[_vi] = _nsi
+        _last_end_v[(_vi, bool(_inv))] = _nsi
 
     # tie-tail starts: same rule as the dictionary's bounded extras — taken after the regular
     # occurrences, only if neither the onset nor any note is already used
@@ -1655,6 +1700,7 @@ def _search_motif(query):
     if _tail_cands:
         _tail_cands.sort(key=lambda x: (x[0], x[1], x[2]))
         for _oq, _inv, _vi, _i, _of, _ns, _nsi, _ft in _tail_cands:
+            used_nids = _used_by_form[bool(_inv)]
             if _oq in seen_onsets:
                 continue
             if used_nids.intersection(_ns):
