@@ -756,7 +756,7 @@ from itertools import accumulate as _accumulate
 
 
 def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=None,
-                 beat_dur_q=1.0, pickup_dur_q=0.0, all_seqs_full=None):
+                 beat_dur_q=1.0, pickup_dur_q=0.0, all_seqs_full=None, rank_extra=None):
     """
     all_seqs: [(voice_key, interval_seq), ...]  — used for pattern discovery (may be capped)
     all_seqs_full: if given, re-count occurrences on full sequences after discovery
@@ -873,12 +873,25 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
     if not candidates:
         return []
 
-    # Sort: count desc, length desc, phase asc (prefer earlier metric position), body for stability
-    candidates.sort(key=lambda x: (len(x[1]), len(x[0][0]), -x[0][1], x[0][0]), reverse=True)
+    # Sort: count desc, length desc, phase asc (prefer earlier metric position), body for stability.
+    # The count used for ranking includes the "bounded" occurrences (starting on the tail of a tie, the
+    # bracketed numbers of the dictionary): rank_extra maps (body, phase) -> onsets of such starts.
+    def _rank_cnt(item):
+        (b, ph), occs = item
+        n = len(occs)
+        if rank_extra:
+            inv = tuple((-iv, d) for iv, d in b)
+            oqs = rank_extra.get((b, ph), set()) | rank_extra.get((inv, ph), set())
+            if oqs:
+                n += len(oqs - {o[3] for o in occs})
+        return n
+    candidates.sort(key=lambda x: (_rank_cnt(x), len(x[0][0]), -x[0][1], x[0][0]), reverse=True)
 
     def _is_window_shift(p, q):
-        """Cyclic rotation: p shifted by k (wrapping) becomes q."""
-        if len(p) != len(q):
+        """Cyclic rotation: p shifted by k (wrapping) becomes q.
+        A pattern that equals itself when rotated (uniform runs like +1+1) is NOT a shifted copy of
+        itself: the same shape at another metric phase is a different motif."""
+        if len(p) != len(q) or p == q:
             return False
         return any(p[k:] + p[:k] == q for k in range(1, len(p)))
 
@@ -1756,6 +1769,25 @@ def _tail_seqs(seq_voices, tails, beat_dur_q, pickup_dur_q):
             for vk, split, tail_idx in _split_tail_voices(seq_voices, tails, beat_dur_q, pickup_dur_q)]
 
 
+def _tail_rank_index(seq_voices, tails, beat_dur_q, pickup_dur_q, max_len=64):
+    """{(body, phase): {onset_q16, ...}} of every pattern (up to max_len steps) that STARTS on the tail
+    of a tie (see _bounded_extras); lets _find_motifs rank candidates by plain + bounded count."""
+    idx = defaultdict(set)
+    for _vk, split, tail_idx in _split_tail_voices(seq_voices, tails, beat_dur_q, pickup_dur_q):
+        seq = _interval_seq(split, beat_dur_q, pickup_dur_q)
+        for i in tail_idx:
+            if i >= len(seq):
+                continue
+            oq = round(seq[i][4] * 16)
+            for L in range(2, min(max_len, len(seq) - i) + 1):
+                if not seq[i + L - 1][6]:
+                    break
+                body = tuple((s[0], s[1]) for s in seq[i:i + L])
+                ph = _metric_phase(seq[i][4] - pickup_dur_q, min(d for _iv, d in body), beat_dur_q)
+                idx[(body, ph)].add(oq)
+    return idx
+
+
 def _bounded_extras(motifs, seq_voices, tails, beat_dur_q, pickup_dur_q):
     """
     "Bounded" occurrences: motif starts on the TAIL of a tie whose head lies in an earlier beat.
@@ -1895,8 +1927,9 @@ def analyze_motifs(vtk, mei_str=None, beat_dur_q_override=None):
         all_seqs_full = [(vk, _interval_seq(notes, beat_dur_q, pickup_dur_q))
                          for vk, notes in seq_voices.items()
                          if len(notes) >= 4] if _cap < _max_voice_len else None
+        _rank_extra = _tail_rank_index(seq_voices, _tie_tails, beat_dur_q, pickup_dur_q)
         motifs = _find_motifs(all_seqs, beat_dur_q=beat_dur_q, pickup_dur_q=pickup_dur_q,
-                              all_seqs_full=all_seqs_full)
+                              all_seqs_full=all_seqs_full, rank_extra=_rank_extra)
         _b_extras = _bounded_extras(motifs, seq_voices, _tie_tails, beat_dur_q, pickup_dur_q)
         # Repeat-unfolding flag: True for both simple repeat and volta unfolding.
         _is_spl_rpt      = shift > 0

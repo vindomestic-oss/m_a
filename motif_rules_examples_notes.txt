@@ -107,6 +107,15 @@ NOTATION
     listed; cdab is. I verified the output, but did not trace why exactly this
     rotation survives (it has a different count/phase than abcd).
 
+4.2b SAME SHAPE AT DIFFERENT PHASES, AND RANKING BY BOUNDED COUNT (changed 2026-11-28)
+    [code, bwv_988_v03.xml] A pattern of identical steps (+1+1, -1-1, ...) equals itself when rotated;
+    it used to be dropped as a "cyclic shift" of the same shape already listed at another phase, so only
+    one phase of a scale figure survived (phases 0, 1, 4, 5 of +1+1 were missing). Now a body equal to
+    the selected one is never a window-shift duplicate: each phase is its own row.
+    Candidates are also ranked by plain + bounded count (occurrences starting on a tie tail, the
+    bracketed numbers), so the order in the dictionary agrees with the numbers shown: phase 0 of +1+1
+    has 22 + 10 bounded = 32 and now ranks above phase 2 (29).
+
 4.3 LINEAR WINDOW SHIFT (child = parent shifted by k notes, parent count >= child)
     A pattern is dropped when it is the same figure as a longer/equal-length parent
     seen one or more notes later (overlap of >= 2 steps, and EVERY position of the child equals a

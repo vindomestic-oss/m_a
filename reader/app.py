@@ -214,7 +214,9 @@ class Handler(BaseHTTPRequestHandler):
                 if req.get("undo"):
                     res = {"msg": _undo_last_edit(_cur_path)}
                 else:
-                    res = _edit_with_undo(_cur_path, str(req.get("nid", "")), int(req.get("semitones", 0)))
+                    _al = req.get("alter")
+                    res = _edit_with_undo(_cur_path, str(req.get("nid", "")), int(req.get("semitones", 0)),
+                                          None if _al is None else int(_al))
                 import threading as _th
                 _th.Thread(target=load_file_bg, args=(_cur_path, lambda s, **kw: None), daemon=True).start()
                 resp = json.dumps({"ok": True, **res}).encode("utf-8")
@@ -3670,8 +3672,9 @@ def _ed_read_pitch(note_xml: str):
     return m.group(1), int(m.group(2) or 0), int(m.group(3))
 
 
-def _edit_note_pitch(path: str, nid: str, semitones: int) -> dict:
-    """Shift one note of a MusicXML file (.xml/.mxl) by `semitones` chromatic semitones.
+def _edit_note_pitch(path: str, nid: str, semitones: int = 0, set_alter=None) -> dict:
+    """Change one note of a MusicXML file (.xml/.mxl): shift it by `semitones` chromatic semitones, or
+    (when `set_alter` is given: -2..2, 0 = natural) keep its step and octave and set that alteration.
     nid = "srcNNNNN" (see _inject_note_ids). Spelling follows the key signature; the <accidental>
     element is recomputed from the key signature and the earlier notes of the same bar and staff.
     Returns {"old": "F#4", "new": "F4"}. Raises ValueError on anything it cannot handle."""
@@ -3708,7 +3711,12 @@ def _edit_note_pitch(path: str, nid: str, semitones: int) -> dict:
     old_midi = 12 * (octv + 1) + _ED_SEMI[step] + alter
     fifths_all = re.findall(r'<fifths>(-?\d+)</fifths>', text[:nm.start()])
     fifths = int(fifths_all[-1]) if fifths_all else 0
-    n_step, n_alter, n_oct = _ed_spell(old_midi + semitones, fifths)
+    if set_alter is not None:
+        n_step, n_alter, n_oct = step, int(set_alter), octv
+        if n_alter not in _ALTER_ACC:
+            raise ValueError(f"bad alteration {set_alter!r}")
+    else:
+        n_step, n_alter, n_oct = _ed_spell(old_midi + semitones, fifths)
 
     # accidental state: earlier notes of the same bar and staff
     ms = text.rfind('<measure', 0, nm.start())
@@ -3754,14 +3762,14 @@ _EDIT_UNDO_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__
 _edit_history = []          # [(file_path, backup_path), ...], newest last; lives while the app runs
 
 
-def _edit_with_undo(path: str, nid: str, semitones: int) -> dict:
+def _edit_with_undo(path: str, nid: str, semitones: int = 0, alter=None) -> dict:
     """_edit_note_pitch + a backup copy of the file taken first (for /undo)."""
     import shutil
     os.makedirs(_EDIT_UNDO_DIR, exist_ok=True)
     bak = os.path.join(_EDIT_UNDO_DIR, f"{int(time.time() * 1000)}_{os.path.basename(path)}")
     shutil.copy2(path, bak)
     try:
-        res = _edit_note_pitch(path, nid, semitones)
+        res = _edit_note_pitch(path, nid, semitones, alter)
     except Exception:
         os.remove(bak)
         raise
@@ -4451,7 +4459,7 @@ document.addEventListener('keydown',function(e){{
     var g=e.target.closest&&e.target.closest('g.note');
     if(!g||!/^src[0-9]{{5}}$/.test(g.id))return;
     e.preventDefault(); closeBox();
-    box=document.createElement('input'); box.type='text'; box.placeholder='± полутоны'; box.size=10;
+    box=document.createElement('input'); box.type='text'; box.placeholder='±N  # b n'; box.size=10;
     box.style.cssText='position:fixed;z-index:10000;left:'+e.clientX+'px;top:'+e.clientY+'px;'
       +'font:14px monospace;padding:2px 4px;border:2px solid #d33;background:#fff';
     document.body.appendChild(box); box.focus();
@@ -4459,10 +4467,18 @@ document.addEventListener('keydown',function(e){{
       ev.stopPropagation();
       if(ev.key==='Escape'){{closeBox();return;}}
       if(ev.key!=='Enter')return;
-      var v=parseInt(box.value,10);
-      if(isNaN(v)||v===0){{closeBox();return;}}
+      // "+2" / "-1" = shift by semitones;  "#" "##" "b" "bb" "n" = set the alteration of this note
+      // (sharp, double sharp, flat, double flat, natural); also ♯ ♭ ♮ x and "бекар"
+      var raw=box.value.trim().toLowerCase(), req={{nid:g.id}};
+      var acc={{'#':1,'♯':1,'##':2,'x':2,'b':-1,'♭':-1,'bb':-2,'n':0,'♮':0,'бекар':0,'bekar':0}};
+      if(raw in acc){{req.alter=acc[raw];}}
+      else{{
+        var v=parseInt(raw,10);
+        if(isNaN(v)||v===0){{closeBox();return;}}
+        req.semitones=v;
+      }}
       box.disabled=true;
-      fetch('/edit',{{method:'POST',body:JSON.stringify({{nid:g.id,semitones:v}})}})
+      fetch('/edit',{{method:'POST',body:JSON.stringify(req)}})
         .then(function(r){{return r.json();}})
         .then(function(d){{
           if(d.ok){{box.value=d.old+' → '+d.new;}}
