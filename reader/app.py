@@ -2108,7 +2108,13 @@ def _renumber_measures_from_one(content: str) -> str:
     measures = list(parts[0].iter('measure'))
     if not measures:
         return content
-    nums = [int(m.get('number', '0')) for m in measures]
+    # Measure labels may carry a letter ("5a" = the rest of bar 5 after a split, common in music21's
+    # Bach motets): work with the integer part and keep the suffix.
+    def _split_label(lab):
+        mm = _re.match(r'^(-?\d+)(.*)$', lab or '')
+        return (int(mm.group(1)), mm.group(2)) if mm else (0, lab or '')
+    labels = [m.get('number', '0') for m in measures]
+    nums = [_split_label(l)[0] for l in labels]
     min_num = min(nums)
 
     # Detect first-bar pickup
@@ -2141,22 +2147,31 @@ def _renumber_measures_from_one(content: str) -> str:
     # Counter = bar number to assign; increments only for non-implicit bars.
     new_numbers: dict = {}
     counter = 0 if _is_pickup else 1
+    last_main = '0'
     for i, msr in enumerate(measures):
-        orig = int(msr.get('number', '0'))
+        orig = labels[i]
+        suffix = _split_label(orig)[1]
         if i == 0:
-            new_numbers[orig] = counter   # 0 if pickup, 1 otherwise
+            new_numbers[orig] = str(counter) + suffix   # 0 if pickup, 1 otherwise
+            last_main = str(counter)
+        elif suffix:
+            new_numbers[orig] = last_main + suffix      # "5a": same bar as the previous measure
         elif msr.get('implicit') == 'yes':
-            new_numbers[orig] = 0         # implicit section pickup: don't count
+            new_numbers[orig] = '0'       # implicit section pickup: don't count
         else:
             counter += 1
-            new_numbers[orig] = counter
+            new_numbers[orig] = str(counter)
+            last_main = str(counter)
 
     # Apply: each match looks up its original number in the map
     def _replace(m):
-        orig = int(m.group(2))
-        return m.group(1) + str(new_numbers.get(orig, orig - base_offset)) + m.group(3)
+        lab = m.group(2)
+        if lab in new_numbers:
+            return m.group(1) + new_numbers[lab] + m.group(3)
+        n, suf = _split_label(lab)
+        return m.group(1) + str(n - base_offset) + suf + m.group(3)
 
-    return _re.sub(r'(<measure\s[^>]*number=")(\d+)(")', _replace, content)
+    return _re.sub(r'(<measure\s[^>]*number=")(-?\d[^"]*)(")', _replace, content)
 
 
 def _strip_redundant_time_sigs(content: str) -> str:
@@ -4214,7 +4229,7 @@ def render_score(path: str, version: str = "1", transpose_semitones: int = 0) ->
         f'<span style="font-weight:normal;font-size:10px;color:#999">'
         f'(кликни по строке чтобы выделить вхождения)</span></div>'
         f'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">'
-        f'<input id="motif-search-input" type="text" placeholder="1/16;0;+2-1  или  1/16;0;+2|3-1|2" '
+        f'<input id="motif-search-input" type="text" placeholder="1/16;0;+2-1  или  +2|3-1|2  или  +1|-1" '
         f'style="font:12px monospace;padding:4px 8px;border:1px solid #ccc;border-radius:4px;width:200px" '
         f'onkeydown="if(event.key===\'Enter\')window.searchMotif()">'
         f'<button onclick="window.searchMotif()" '

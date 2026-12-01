@@ -1507,16 +1507,18 @@ def _search_motif(query):
             n = len(contour)
         else:
             contour = None
-            iv_parts = re.findall(r'[+-]\d+(?:\|\d+)*', ivs_str)
+            # a step may list alternatives: "+2|3" = up 2 or up 3 (an alternative without a sign keeps the
+            # sign of the first), "+1|-1" = up a second or down a second, "-1|+2" = down 1 or up 2
+            iv_parts = re.findall(r'[+-]\d+(?:\|[+-]?\d+)*', ivs_str)
             if not iv_parts:
                 raise ValueError("Интервалы не найдены (ожидается +N/-N или контур +-=)")
             def _parse_iv_token(tok):
-                m2 = re.match(r'([+-])(\d+)((?:\|\d+)*)', tok)
+                m2 = re.match(r'([+-])(\d+)((?:\|[+-]?\d+)*)', tok)
                 sign = 1 if m2.group(1) == '+' else -1
                 alts = [sign * int(m2.group(2))]
-                for v in re.findall(r'\d+', m2.group(3)):
-                    alts.append(sign * int(v))
-                return alts
+                for a_sign, a_val in re.findall(r'\|([+-]?)(\d+)', m2.group(3)):
+                    alts.append((-1 if a_sign == '-' else 1 if a_sign == '+' else sign) * int(a_val))
+                return list(dict.fromkeys(alts))
             intervals = [_parse_iv_token(p) for p in iv_parts]
             n = len(intervals)
         last_dur = None

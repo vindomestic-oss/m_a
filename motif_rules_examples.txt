@@ -229,3 +229,11 @@ NOTATION
 7.3 [code] Discovery in the dictionary runs on capped sequences for very long
     pieces; occurrences are then re-counted on the full sequences, so counts
     are complete but a rare pattern can be missed at discovery.
+7.4 [code] SEARCH SYNTAX: ALTERNATIVE STEPS (added 2026-12-01)
+    A step of the interval list may offer alternatives separated by "|":
+      +2|3        up 2 or up 3 (an alternative without a sign keeps the sign of the first)
+      -1|2        down 1 or down 2
+      +1|-1       up a second OR down a second (a sign on an alternative is respected)
+      -1|+2       down 1 or up 2
+    Examples (bwv_1005_4.xml, (1/4)1/16;1;...): -1-1-1 -> 36, -1-1+1 -> 8, -1-1-1|+1 -> 44 (= 36 + 8),
+    +1|-1+1|-1+1|-1 -> 91. "-1|1" is just "-1" (the 1 inherits the minus). ;inv mirrors every alternative.
