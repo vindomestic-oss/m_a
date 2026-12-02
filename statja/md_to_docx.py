@@ -25,6 +25,35 @@ FIGURE_MAP = {
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
+def add_bookmark(para, name, bid):
+    bm_start = OxmlElement('w:bookmarkStart')
+    bm_start.set(qn('w:id'), str(bid))
+    bm_start.set(qn('w:name'), name)
+    para._p.insert(0, bm_start)
+    bm_end = OxmlElement('w:bookmarkEnd')
+    bm_end.set(qn('w:id'), str(bid))
+    para._p.append(bm_end)
+
+
+def add_internal_hyperlink(para, text, anchor):
+    hl = OxmlElement('w:hyperlink')
+    hl.set(qn('w:anchor'), anchor)
+    r = OxmlElement('w:r')
+    rPr = OxmlElement('w:rPr')
+    color = OxmlElement('w:color')
+    color.set(qn('w:val'), '0563C1')
+    rPr.append(color)
+    u = OxmlElement('w:u')
+    u.set(qn('w:val'), 'single')
+    rPr.append(u)
+    r.append(rPr)
+    t = OxmlElement('w:t')
+    t.text = text
+    r.append(t)
+    hl.append(r)
+    para._p.append(hl)
+
+
 def set_run_fmt(run, bold=False, italic=False):
     run.bold   = bold   or None
     run.italic = italic or None
@@ -68,7 +97,10 @@ def add_table(doc, lines):
     for ri, row in enumerate(rows):
         for ci, cell_text in enumerate(row):
             cell = table.cell(ri, ci)
-            cell.text = ''
+            # clear existing paragraphs and their XML to avoid inherited rPr bold
+            for para in cell.paragraphs:
+                for child in list(para._p):
+                    para._p.remove(child)
             p = cell.paragraphs[0]
             add_inline(p, cell_text)
             if ri == 0:
@@ -107,6 +139,8 @@ def convert(src=SRC, dst=DST):
 
     lines = raw.splitlines()
     i = 0
+    bookmark_counter = [0]
+    pending_bookmark = [None]  # set after image; applied to next Figure caption paragraph
     while i < len(lines):
         line = lines[i]
 
@@ -140,6 +174,26 @@ def convert(src=SRC, dst=DST):
             i += 1
             continue
 
+        # ![alt](path) markdown image — detect figure number from next non-blank line
+        m = re.match(r'^!\[([^\]]*)\]\(([^)]+)\)$', line.strip())
+        if m:
+            import os
+            img_path = os.path.join(os.path.dirname(src), m.group(2))
+            if os.path.exists(img_path):
+                doc.add_picture(img_path, width=Cm(16))
+            else:
+                p = doc.add_paragraph(f'[IMAGE — file not found: {m.group(2)}]')
+                p.style = doc.styles['Normal']
+            # peek ahead for figure number
+            j = i + 1
+            while j < len(lines) and not lines[j].strip():
+                j += 1
+            fig_m = re.match(r'^\*\*(?:Figure|Fig\.|Рис\.)\s*(\d+)', lines[j].strip()) if j < len(lines) else None
+            if fig_m:
+                pending_bookmark[0] = f'figure{fig_m.group(1)}'
+            i += 1
+            continue
+
         # [FIGURE: ...] placeholder → insert image if available
         m = re.match(r'^\[FIGURE:\s*(.*)\]$', line.strip())
         if m:
@@ -168,10 +222,24 @@ def convert(src=SRC, dst=DST):
             i += 1
             continue
 
+        # [See Figure N ...] / [См. Рисунок N ...] → internal hyperlink
+        see_m = re.match(r'^\[(?:See Figure|См\. Рисунок)\s+(\d+)[^\]]*\]$', line.strip())
+        if see_m:
+            p = doc.add_paragraph()
+            p.style = doc.styles['Normal']
+            anchor = f'figure{see_m.group(1)}'
+            add_internal_hyperlink(p, line.strip()[1:-1], anchor)
+            i += 1
+            continue
+
         # Regular paragraph
         p = doc.add_paragraph()
         p.style = doc.styles['Normal']
         add_inline(p, line)
+        if pending_bookmark[0] and re.match(r'^\*\*(?:Figure|Fig\.|Рис\.)\s*\d+', line.strip()):
+            add_bookmark(p, pending_bookmark[0], bookmark_counter[0])
+            bookmark_counter[0] += 1
+            pending_bookmark[0] = None
         i += 1
 
     doc.save(dst)
@@ -187,6 +255,7 @@ if __name__ == '__main__':
     time.sleep(0.5)
 
     convert()
+    convert(src="article_russian.md", dst="article_russian.docx")
 
     # Reopen in Word
     os.startfile(os.path.abspath(DST))

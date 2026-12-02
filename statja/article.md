@@ -8,7 +8,7 @@
 
 ## Abstract
 
-The durational vocabulary of Western tonal music is built entirely from smooth numbers — integers of the form 2^a × 3^b. We ask whether this arithmetic constraint extends to the *count* of times a melodic motive recurs within a piece. We analyse a corpus of 4,447 symbolic-score files spanning Bach (1,943 works) and the broader Baroque and Classical repertoire, applying an automatic motif-detection pipeline based on diatonic interval sequences. We find that motif occurrence counts are smooth numbers significantly more often than expected under a log-uniform null model (enrichment 2.23× for Bach). A shift test confirms that the result is not an artefact of the count distribution: real counts are 1.33× denser at smooth positions than counts shifted by +1 (threshold ≥ 16), rising to 1.89× at threshold ≥ 36. Three Bach cases illustrate the finding concretely: WTC Prelude No. 7 in E♭ major (192 = 2^6·**3** occurrences of a stepwise sixteenth-note figure), WTC Fugue No. 12 in F minor (96 = 2^5·3), and the BWV 944 Fugue in A minor (128 = 2^7). We show that the effect holds across Baroque composers (Handel 1.77×, Telemann 1.97×, Corelli 1.89×, Scarlatti 1.99×, Frescobaldi 1.70×) and extends to the Classical period, with Mozart (2.05×) matching Baroque levels. We discuss possible interpretations rooted in the binary-ternary organisation of musical memory, and propose the result as a structural constraint for computational models of tonal music generation.
+The durational vocabulary of Western tonal music is built entirely from smooth numbers — integers of the form 2ᵃ × 3ᵇ. We ask whether this arithmetic constraint extends to the *count* of times a melodic motive recurs within a piece. We analyse a corpus of 4,447 symbolic-score files spanning Bach (1,943 works) and the broader Baroque and Classical repertoire, applying an automatic motif-detection pipeline based on diatonic interval sequences. We find that motif occurrence counts are smooth numbers significantly more often than expected under a log-uniform null model (enrichment 2.23× for Bach). A shift test confirms that the result is not an artefact of the count distribution: real counts are 1.33× denser at smooth positions than counts shifted by +1 (threshold ≥ 16), rising to 1.89× at threshold ≥ 36. Three Bach cases illustrate the finding concretely: WTC Prelude No. 7 in E♭ major (192 = 2⁶·**3** occurrences of a stepwise sixteenth-note figure), WTC Fugue No. 12 in F minor (96 = 2⁵·3), and the BWV 944 Fugue in A minor (128 = 2⁷). We show that the effect holds across Baroque composers (Handel 1.77×, Telemann 1.97×, Corelli 1.89×, Scarlatti 1.99×, Frescobaldi 1.70×) and extends to the Classical period, with Mozart (2.05×) matching Baroque levels. We discuss possible interpretations rooted in the binary-ternary organisation of musical memory, and propose the result as a structural constraint for computational models of tonal music generation.
 
 *Keywords*: smooth numbers, motif analysis, computational musicology, metric hierarchy, symbolic music
 
@@ -18,13 +18,13 @@ The durational vocabulary of Western tonal music is built entirely from smooth n
 
 ## 1. Introduction
 
-Western music theory has long recognised that the durational hierarchy of tonal music is organised around powers of two and three. Whole notes divide into halves, quarters, eighths, and sixteenths (powers of 2); dotted values and compound meters introduce factors of three; the result is that every standard note duration is a smooth number — an integer of the form 2^a × 3^b — when expressed as a fraction of a fixed unit. This constraint is so deeply embedded in notation that it goes unremarked: a "non-smooth" duration such as a fifth-note or a seventh-note would be not merely unusual but unnotatable in standard Western notation without resort to tuplets.
+Western music theory has long recognised that the durational hierarchy of tonal music is organised around powers of two and three. Whole notes divide into halves, quarters, eighths, and sixteenths (powers of 2); dotted values and compound meters introduce factors of three; the result is that every standard note duration is a smooth number — an integer of the form 2ᵃ × 3ᵇ — when expressed as a fraction of a fixed unit. This constraint is so deeply embedded in notation that it goes unremarked: a "non-smooth" duration such as a fifth-note or a seventh-note would be not merely unusual but unnotatable in standard Western notation without resort to tuplets.
 
 What has not been investigated, to our knowledge, is whether smooth-number structure operates at a higher level — not in the duration of individual notes, but in the *count* of times a structural element (a melodic motive, a rhythmic figure, a harmonic function) recurs within a piece. If a motive appears, say, 18 times in a Bach prelude, is that 18 coincidental, or does it reflect the same binary-ternary architecture that governs the note durations themselves? More precisely: are motif occurrence counts smooth numbers significantly more often than one would expect by chance?
 
 This question is tractable through corpus analysis. Automatic motif detection on a large collection of works produces thousands of occurrence counts; statistical testing can then determine whether smooth numbers are over-represented among them. The present study applies this approach to a corpus of 4,447 files drawn primarily from Bach and the wider Baroque repertoire.
 
-Three individual pieces motivate and illustrate the central claim. In Bach's Well-Tempered Clavier, Book I, Prelude No. 7 in E♭ major, a characteristic stepwise figure in sixteenth notes (metric phase 1), counted together with its inversion, recurs exactly **192 times** — and 192 = 2^6 · 3. In the WTC Book I Fugue No. 12 in F minor, a sixteenth-note figure that forms the main countersubject recurs exactly **96 times** — and 96 = 2^5 · 3. In the BWV 944 Fugue in A minor, a three-note motive (a rising third followed by two descending steps) appears exactly **128 times** — and 128 = 2^7. The question is whether such alignments are systematically frequent across a large corpus.
+Three individual pieces motivate and illustrate the central claim. In Bach's Well-Tempered Clavier, Book I, Prelude No. 7 in E♭ major, a characteristic stepwise figure in sixteenth notes (metric phase 1), counted together with its inversion, recurs exactly **192 times** — and 192 = 2⁶ · 3. In the WTC Book I Fugue No. 12 in F minor, a sixteenth-note figure that forms the main countersubject recurs exactly **96 times** — and 96 = 2⁵ · 3. In the BWV 944 Fugue in A minor, a three-note motive (a rising third followed by two descending steps) appears exactly **128 times** — and 128 = 2⁷. The question is whether such alignments are systematically frequent across a large corpus.
 
 The study originates from a collection of manual observations. Examining Bach's keyboard works, the author repeatedly encountered cases where a thematically prominent motive — one appearing both in the opening statement and in developmental episodes — had a smooth total occurrence count. However, any such observation immediately faces an objection: the identification of a motive as "important", the delimitation of its boundaries, and the choice of criteria for a match (exact intervals, or contour only, or rhythm only) are all irreducibly subjective. Different analysts would identify different sets of "important" motives in the same piece and arrive at different counts.
 
@@ -38,7 +38,7 @@ The article proceeds as follows. Section 2 surveys relevant background. Section 
 
 ### 2.1 Smooth numbers in music
 
-A positive integer n is called *B-smooth* if all its prime factors are at most B. In the context of Western tonal music, the relevant class is {2, 3}-smooth numbers (also called 3-smooth or *regular numbers*): integers of the form 2^a · 3^b with a, b ≥ 0. These are precisely the numbers 1, 2, 3, 4, 6, 8, 9, 12, 16, 18, 24, 27, 32, 36, 48, 54, 64, 72, 81, 96, 108, 128, … The intersection of this sequence with standard note durations (in units of sixty-fourth notes) is complete: every standard duration from the whole note (64) down to the sixty-fourth note (1) is smooth, as are all dotted values (96, 48, 24, 12, 6, 3) and compound-meter beat durations.
+A positive integer n is called *B-smooth* if all its prime factors are at most B. In the context of Western tonal music, the relevant class is {2, 3}-smooth numbers (also called 3-smooth or *regular numbers*): integers of the form 2ᵃ · 3ᵇ with a, b ≥ 0. These are precisely the numbers 1, 2, 3, 4, 6, 8, 9, 12, 16, 18, 24, 27, 32, 36, 48, 54, 64, 72, 81, 96, 108, 128, … The intersection of this sequence with standard note durations (in units of sixty-fourth notes) is complete: every standard duration from the whole note (64) down to the sixty-fourth note (1) is smooth, as are all dotted values (96, 48, 24, 12, 6, 3) and compound-meter beat durations.
 
 The relevance of 3-smooth numbers to musical metre has been noted by several theorists. Pressing (1983) argues that 2 and 3 are the universal cognitive primitives of rhythmic organisation across world musics, with all referent pulse cycles generated by iterated multiplication by these factors. London (2004) makes this the centrepiece of a theory of metrical well-formedness: the perceptual-motor system can entrain only to beat subdivisions related by ratios of 2 or 3, so all metrically valid durations are smooth numbers by necessity. What these accounts share is the observation that metric *structure* — the hierarchy of beats, measures, phrases — is built from iterated doublings and triplings.
 
@@ -100,7 +100,7 @@ Before presenting aggregate statistics, we examine three individual pieces where
 
 ### 4.1 WTC Book I, Prelude No. 7 in E♭ major (BWV 852)
 
-The prelude unfolds in three texturally distinct sections, each with a different density of the characteristic figure — a three-note stepwise run in sixteenth notes beginning on the second sixteenth of the beat (metric phase 1): the pattern `1/16; phase 1; +1 +1` in ascending form and its inversion `−1 −1`. The density of the figure varies across sections, yet the total across all voices and the full piece reaches exactly **192 occurrences**. The number 192 = 2^6 · 3 belongs to the binary-ternary hierarchy: it is three groups of 64, or 12 groups of 16, or 8 groups of 24.
+The prelude unfolds in three texturally distinct sections, each with a different density of the characteristic figure — a three-note stepwise run in sixteenth notes beginning on the second sixteenth of the beat (metric phase 1): the pattern `1/16; phase 1; +1 +1` in ascending form and its inversion `−1 −1`. The density of the figure varies across sections, yet the total across all voices and the full piece reaches exactly **192 occurrences**. The number 192 = 2⁶ · 3 belongs to the binary-ternary hierarchy: it is three groups of 64, or 12 groups of 16, or 8 groups of 24.
 
 A detail at the very end of the piece is worth noting. Immediately after the 192nd occurrence of the figure, on the last beat before the closing chord, Bach writes what would have been the 193rd instance — but with the final sixteenth note subdivided into two thirty-second notes, rounding off the stepwise descent into a brief flourish. This subdivision, unusual in the context of the piece, prevents the pattern from being counted as a clean instance of the figure (the duration criterion is not met for the last note). Whether or not this ornamental adjustment was made with any awareness of the count, the result is that the total remains **192** rather than 193 — a smooth number rather than a prime.
 
@@ -108,13 +108,13 @@ A detail at the very end of the piece is worth noting. Immediately after the 192
 
 ### 4.2 WTC Book I, Fugue No. 12 in F minor BWV 857
 
-The sixteenth-note figure `+1 +1 +1` (three ascending diatonic steps) serves as the principal countersubject of this fugue, entering in the answer voice already in bar 2. It is one of the most consistently recycled cells in the entire piece. Counted across all voices, the figure recurs exactly **96 times** — and 96 = 2^5 · 3.
+The sixteenth-note figure `+1 +1 +1` (three ascending diatonic steps) serves as the principal countersubject of this fugue, entering in the answer voice already in bar 2. It is one of the most consistently recycled cells in the entire piece. Counted across all voices, the figure recurs exactly **96 times** — and 96 = 2⁵ · 3.
 
 [See Figure 2 in Appendix 1.]
 
 ### 4.3 Fugue in A minor BWV 944
 
-This harpsichord fugue in 3/4 time has a subject that opens directly with the figure `1/16; phase 0; +2 −1 −1` — a rising third followed by two descending steps — as its very first notes, making it the subject's opening cell. The pattern appears **128 times** throughout the fugue: 128 = 2^7, one of the larger smooth counts observed in the Bach corpus.
+This harpsichord fugue in 3/4 time has a subject that opens directly with the figure `1/16; phase 0; +2 −1 −1` — a rising third followed by two descending steps — as its very first notes, making it the subject's opening cell. The pattern appears **128 times** throughout the fugue: 128 = 2⁷, one of the larger smooth counts observed in the Bach corpus.
 
 [See Figure 3 in Appendix 1.]
 
@@ -130,27 +130,27 @@ The total number of retained motif-occurrence counts with k ≥ 8 is **30,251**.
 
 | Count | Smooth? | Frequency |
 |-------|---------|-----------|
-| 8     | 2^3     | 3060 |
-| 9     | 3^2     | 2508 |
-| 12    | 2^2·3   | 1900 |
-| 16    | 2^4     | 1001 |
-| 18    | 2·3^2   | 981  |
-| 24    | 2^3·3   | 511  |
-| 27    | 3^3     | 375  |
-| 32    | 2^5     | 308  |
-| 36    | 2^2·3^2 | 192  |
-| 48    | 2^4·3   | 103  |
-| 54    | 2·3^3   | 82   |
-| 64    | 2^6     | 51   |
-| 72    | 2^3·3^2 | 28   |
-| 81    | 3^4     | 19   |
-| 96    | 2^5·3   | 13   |
-| 108   | 2^2·3^3 | 14   |
-| 128   | 2^7     | 10   |
-| 144   | 2^4·3^2 | 3    |
-| 192   | 2^6·3   | 1    |
-| 216   | 2^3·3^3 | 1    |
-| 288   | 2^5·3^2 | 2    |
+| 8     | 2³      | 3060 |
+| 9     | 3²      | 2508 |
+| 12    | 2²·3    | 1900 |
+| 16    | 2⁴      | 1001 |
+| 18    | 2·3²    | 981  |
+| 24    | 2³·3    | 511  |
+| 27    | 3³      | 375  |
+| 32    | 2⁵      | 308  |
+| 36    | 2²·3²   | 192  |
+| 48    | 2⁴·3    | 103  |
+| 54    | 2·3³    | 82   |
+| 64    | 2⁶      | 51   |
+| 72    | 2³·3²   | 28   |
+| 81    | 3⁴      | 19   |
+| 96    | 2⁵·3    | 13   |
+| 108   | 2²·3³   | 14   |
+| 128   | 2⁷      | 10   |
+| 144   | 2⁴·3²   | 3    |
+| 192   | 2⁶·3    | 1    |
+| 216   | 2³·3³   | 1    |
+| 288   | 2⁵·3²   | 2    |
 
 For comparison, the immediately adjacent non-smooth count 10 appears 2,267 times and count 11 appears 1,865 times against 12's 1,900; count 25 appears 452 times against 24's 511; count 37 appears 196 times against 36's 192 and 32's 308. The enrichment at smooth positions is most clearly visible at thresholds ≥ 24, where the frequency distribution has thinned enough to reduce noise.
 
@@ -161,12 +161,12 @@ The shift test strengthens the conclusion. Table 2 shows the smooth density of r
 | Threshold | n (real) | Density (real) | Density (+1) | Ratio +1 | Density (−1) | Ratio −1 |
 |-----------|----------|----------------|--------------|----------|--------------|----------|
 | ≥ 14 | 17124 | 0.216 | 0.232 | 0.93× | 0.197 | 1.10× |
-| ≥ 16 | 14563 | 0.254 | 0.191 | **1.33×** | 0.231 | 1.10× |
-| ≥ 18 | 12540 | 0.215 | 0.140 | **1.54×** | 0.187 | 1.15× |
-| ≥ 24 | 8391  | 0.205 | 0.149 | **1.37×** | 0.188 | 1.09× |
-| ≥ 32 | 5265  | 0.158 | 0.091 | **1.74×** | 0.140 | 1.13× |
-| ≥ 36 | 4257  | 0.124 | 0.065 | **1.89×** | 0.118 | 1.05× |
-| ≥ 48 | 2514  | 0.133 | 0.081 | **1.65×** | 0.121 | 1.10× |
+| ≥ 16 | 14563 | 0.254 | 0.191 | 1.33× | 0.231 | 1.10× |
+| ≥ 18 | 12540 | 0.215 | 0.140 | 1.54× | 0.187 | 1.15× |
+| ≥ 24 | 8391  | 0.205 | 0.149 | 1.37× | 0.188 | 1.09× |
+| ≥ 32 | 5265  | 0.158 | 0.091 | 1.74× | 0.140 | 1.13× |
+| ≥ 36 | 4257  | 0.124 | 0.065 | 1.89× | 0.118 | 1.05× |
+| ≥ 48 | 2514  | 0.133 | 0.081 | 1.65× | 0.121 | 1.10× |
 
 The anomaly at threshold 14 (ratio < 1) reflects the high raw frequency of count 15 falling just below the smooth pair (16, 18). Above threshold 16, the shift ratio rises monotonically and is largest at high thresholds, where the signal-to-noise ratio is best. The effect is consistently stronger against the +1 shift than against the −1 shift across all thresholds ≥ 16 (1.33× vs. 1.10× at ≥16; 1.89× vs. 1.05× at ≥36), indicating that the count immediately *above* a smooth number is more reliably depleted than the count immediately *below* — an asymmetry discussed in §6.2.
 
@@ -203,9 +203,9 @@ Why would motif occurrence counts tend to be smooth numbers? A naive answer — 
 
 A more plausible hypothesis points toward the organisation of memory rather than the organisation of form. Human memory — and arguably memory in biological neural networks more broadly — operates in hierarchical structures that favour powers of two and three: information is grouped, chunked, and rehearsed in units of 2, 4, 8 or 3, 6, 12. If the composer's internalised sense of "enough repetition" or "satisfying closure" is calibrated by these same memory structures, smooth-number totals would emerge as a byproduct of how musical material is retained and deployed, rather than as a consequence of any explicit counting or formal planning.
 
-A more concrete formulation of this hypothesis (Vynograd, 2013) proposes that the brain maintains implicit binary-ternary "counters" for musical events during both listening and composition. If incoming events are stored by grouping signals into pairs and triples — the same chunking principle that governs note durations and metric hierarchy — then the counter's accumulated total at any stage is of the form 2^a·3^b. The sense of "complete" or "enough" would correspond to the counter reaching its most stable state, where all pairs and triplets are evenly filled. This account does not require the composer to consciously plan a smooth total; it only requires that the intuitive sense of closure is calibrated by a binary-ternary memory architecture operating below the threshold of awareness. The relationship between this conjecture and the empirical data remains an open question for future investigation.
+A more concrete formulation of this hypothesis (Vynograd, 2013) proposes that the brain maintains implicit binary-ternary "counters" for musical events during both listening and composition. If incoming events are stored by grouping signals into pairs and triples — the same chunking principle that governs note durations and metric hierarchy — then the counter's accumulated total at any stage is of the form 2ᵃ·3ᵇ. The sense of "complete" or "enough" would correspond to the counter reaching its most stable state, where all pairs and triplets are evenly filled. This account does not require the composer to consciously plan a smooth total; it only requires that the intuitive sense of closure is calibrated by a binary-ternary memory architecture operating below the threshold of awareness. The relationship between this conjecture and the empirical data remains an open question for future investigation.
 
-A further observation bears on this hypothesis. In several pieces the smooth-number structure extends not merely to the union count of a motif and its inversion, but to the direct and inverted subcounts individually. In Bach's Invention No. 1 (BWV 772), the figure −1+2−1 in sixteenth notes occurs **24 times** in direct form and **8 times** in inverted form, for a union of **32** — and 24 = 2^3·3, 8 = 2^3, 32 = 2^5 are all smooth. The partition itself, not only the total, falls on smooth values. This would be a remarkable coincidence under any model in which direct and inverted occurrences are distributed independently; it suggests instead that the binary-ternary constraint operates separately on each form of the motif as it is deployed across the piece.
+A further observation bears on this hypothesis. In several pieces the smooth-number structure extends not merely to the union count of a motif and its inversion, but to the direct and inverted subcounts individually. In Bach's Invention No. 1 (BWV 772), the figure −1+2−1 in sixteenth notes occurs **24 times** in direct form and **8 times** in inverted form, for a union of **32** — and 24 = 2³·3, 8 = 2³, 32 = 2⁵ are all smooth. The partition itself, not only the total, falls on smooth values. This would be a remarkable coincidence under any model in which direct and inverted occurrences are distributed independently; it suggests instead that the binary-ternary constraint operates separately on each form of the motif as it is deployed across the piece.
 
 ### 6.2 The shift-test asymmetry
 
@@ -231,11 +231,11 @@ Table 4 shows the full partition of the 30,251 Bach observations (k ≥ 8) by th
 
 | Class | Description | Observed | Obs. % | Prior % | Enrichment |
 |-------|-------------|----------|--------|---------|------------|
-| 2^a·3^b | Smooth numbers | 11,170 | 36.9% | 16.5% | **2.23×** |
+| 2ᵃ·3ᵇ | Smooth numbers | 11,170 | 36.9% | 16.5% | **2.23×** |
 | Largest prime factor = 5 | e.g. 10, 15, 20, 25… | 5,460 | 18.0% | 11.6% | 1.56× |
 | Largest prime factor = 7 | e.g. 14, 21, 28, 35… | 2,955 | 9.8% | 8.9% | 1.09× |
 | Primes ≥ 11 | 11, 13, 17, 19, 23… | 7,406 | 24.5% | 22.6% | 1.08× |
-| Composite, prime factor ≥ 11 | e.g. 11·2, 13·3, 11^2… | 3,260 | 10.8% | 40.4% | **0.27×** |
+| Composite, prime factor ≥ 11 | e.g. 11·2, 13·3, 11²… | 3,260 | 10.8% | 40.4% | **0.27×** |
 
 The five classes are mutually exclusive and exhaustive (observations sum to 30,251). The enrichment ratios are log-prior-weighted averages equal to 1.0 by construction — the table is internally consistent. Three observations stand out. First, the enrichment is a strictly *decreasing* function of the largest prime factor: 2.23× (factor ≤ 3) → 1.56× (factor ≤ 5) → 1.09× (factor ≤ 7) → 1.08× (primes, dominated by 11+). Second, prime numbers per se show near-chance enrichment (1.08×), confirming that being a "notable" number is not sufficient — the effect requires specifically the 2·3 structure. Third, and most importantly, the depletion is concentrated in numbers with a prime factor ≥ 11: these account for 40% of the log-prior weight but only 11% of observations, yielding a **0.27×** ratio. This group — numbers like 11, 22, 33, 44, 55, 66, 77, 88, 99… — is strongly avoided. The enrichment of smooth numbers is not a statistical artefact of normalisation; it is the mirror image of a genuine depletion of large-prime-factor counts.
 
@@ -249,7 +249,7 @@ Beyond generation, the binary-ternary structure of occurrence counts motivates a
 
 ## 7. Conclusion
 
-We have shown that motif occurrence counts in a large corpus of 1,943 Bach works are smooth numbers (of the form 2^a · 3^b) approximately 2.23× more often than expected under a log-uniform null model, with the excess confirmed by a shift test that is robust to threshold choice and reaches 1.89× at threshold ≥ 36. The pattern is consistent across Baroque composers (Handel 1.77×, Telemann 1.97×, Corelli 1.89×, Scarlatti 1.99×, Buxtehude 1.66×, Frescobaldi 1.70×) and extends into the Classical period: Mozart (2.05×) shows enrichment fully comparable to the Baroque corpus, while Beethoven (1.66×) shows a related but structurally different pattern in which the −1 shift ratio drops below 1.0 at high count thresholds, suggesting the binary-ternary constraint operates differently in his style.
+We have shown that motif occurrence counts in a large corpus of 1,943 Bach works are smooth numbers (of the form 2ᵃ · 3ᵇ) approximately 2.23× more often than expected under a log-uniform null model, with the excess confirmed by a shift test that is robust to threshold choice and reaches 1.89× at threshold ≥ 36. The pattern is consistent across Baroque composers (Handel 1.77×, Telemann 1.97×, Corelli 1.89×, Scarlatti 1.99×, Buxtehude 1.66×, Frescobaldi 1.70×) and extends into the Classical period: Mozart (2.05×) shows enrichment fully comparable to the Baroque corpus, while Beethoven (1.66×) shows a related but structurally different pattern in which the −1 shift ratio drops below 1.0 at high count thresholds, suggesting the binary-ternary constraint operates differently in his style.
 
 The result documents a level of smooth-number organisation that has not previously been described: not in note durations or bar lengths, but in the count of times a structural element recurs across a piece. Three individual pieces from Bach illustrate the pattern with particular clarity: WTC I Prelude No. 7 (**192** occurrences), WTC I Fugue No. 12 (**96** occurrences), and BWV 944 Fugue (**128** occurrences). Since motifs appear irregularly within a piece — not once per bar, not in any predictable spacing — a purely formal or structural explanation does not account for the result. The mechanism remains an open question; we tentatively suggest that it may be rooted in the binary-ternary organisation of memory and repetition in biological neural systems, but this hypothesis requires independent investigation.
 
@@ -307,15 +307,15 @@ The excerpts were generated with kern_reader, an open-source score browser and m
 
 ![BWV 852](docx_images/image1.png)
 
-**Figure 1.** BWV 852, WTC I Prelude 7 in E♭ major — 1/16; phase 1; +1+1 and inversion — **192** occurrences (2^6·3)
+**Figure 1.** BWV 852, WTC I Prelude 7 in E♭ major — 1/16; phase 1; +1+1 and inversion — **192** occurrences (2⁶·3)
 
 ![BWV 857](docx_images/image2.png)
 
-**Figure 2.** BWV 857, WTC I Fugue 12 in F minor — 1/16; phase 1; +1+1+1 and inversion — **96** occurrences (2^5·3)
+**Figure 2.** BWV 857, WTC I Fugue 12 in F minor — 1/16; phase 1; +1+1+1 and inversion — **96** occurrences (2⁵·3)
 
 ![BWV 944](docx_images/image3.png)
 
-**Figure 3.** BWV 944, Fugue in A minor — 1/16; phase 0; +2−1−1 and inversion — **128** occurrences (2^7)
+**Figure 3.** BWV 944, Fugue in A minor — 1/16; phase 0; +2−1−1 and inversion — **128** occurrences (2⁷)
 
 ### Inventions
 
@@ -355,7 +355,7 @@ The excerpts were generated with kern_reader, an open-source score browser and m
 
 ![BWV 788](docx_images/image12.png)
 
-**Figure 12.** BWV 788, Sinfonia 2 — 1/16; −1−1−1−1−1 — 20 occurrences
+**Figure 12.** BWV 788, Sinfonia 2 — 1/16; −1−1−1−1−1 — **32** occurrences
 
 ### Well-Tempered Clavier I
 

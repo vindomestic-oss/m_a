@@ -1,0 +1,1729 @@
+% Journal of Mathematics and Music submission
+% Taylor & Francis — double-anonymous peer review
+% AMS Classification: 00A65
+% Running head: SMOOTH-NUMBER COUNTS IN MUSIC CORPORA
+%
+% NOTE: For double-blind submission, remove author name and affiliation
+% from \maketitle and submit as a separate title page.
+%
+% Compile: pdflatex article && bibtex article && pdflatex article && pdflatex article
+
+
+\documentclass[12pt,a4paper]{article}
+
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[british]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{setspace}
+\usepackage{geometry}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\geometry{a4paper, top=2.5cm, bottom=2.5cm, left=3cm, right=3cm}
+\doublespacing
+
+
+\graphicspath{{docx_images/}}
+
+
+% -----------------------------------------------------------------------
+% Convenience commands
+% -----------------------------------------------------------------------
+\newcommand{\bwv}[1]{BWV~#1}
+
+
+% Keep figure numbers unreset inside appendix
+\usepackage{chngcntr}
+
+
+% -----------------------------------------------------------------------
+\title{The Arithmetic of Repetition: Smooth-Number Counts in Bach and
+  the Baroque Corpus}
+
+
+% For double-blind submission comment out \author and \date and submit
+% a separate title page.
+\author{Alexander Vynograd\\
+  \small Independent researcher\\
+  \small \href{mailto:vin.domestic@gmail.com}{vin.domestic@gmail.com}}
+\date{}
+
+
+% -----------------------------------------------------------------------
+\begin{document}
+
+
+\maketitle
+\thispagestyle{empty}
+
+
+\newpage
+
+
+% -----------------------------------------------------------------------
+\begin{abstract}
+The durational vocabulary of Western tonal music is built entirely from
+smooth numbers---integers of the form $2^{a} \times 3^{b}$.  We ask
+whether this arithmetic constraint extends to the \emph{count} of times
+a melodic motive recurs within a piece.  We analyse a corpus of 4,447
+symbolic-score files spanning Bach (1,943 works) and the broader Baroque
+and Classical repertoire, applying an automatic motif-detection pipeline
+based on diatonic interval sequences.  We find that motif occurrence
+counts are smooth numbers significantly more often than expected under a
+log-uniform null model (enrichment $2.23\times$ for Bach).  A shift test
+confirms that the result is not an artefact of the count distribution:
+real counts are $1.33\times$ denser at smooth positions than counts
+shifted by $+1$ (threshold $\geq 16$), rising to $1.89\times$ at
+threshold $\geq 36$.  Three Bach cases illustrate the finding concretely:
+WTC Prelude No.\,7 in E$\flat$ major ($192 = 2^{6}{\cdot}3$ occurrences
+of a stepwise sixteenth-note figure), WTC Fugue No.\,12 in F minor
+($96 = 2^{5}{\cdot}3$), and the BWV~944 Fugue in A minor ($128 = 2^{7}$).
+We show that the effect holds across Baroque composers (Handel $1.77\times$,
+Telemann $1.97\times$, Corelli $1.89\times$, Scarlatti $1.99\times$,
+Frescobaldi $1.70\times$) and extends to the Classical period, with
+Mozart ($2.05\times$) matching Baroque levels.  We discuss possible
+interpretations rooted in the binary-ternary organisation of musical
+memory, and propose the result as a structural constraint for
+computational models of tonal music generation.
+\end{abstract}
+
+
+\bigskip
+\noindent\textbf{Keywords:} smooth numbers, motif analysis, computational musicology, metric hierarchy, symbolic music
+
+
+\smallskip
+\noindent\textbf{AMS Classification:} 00A65
+
+
+\newpage
+\setcounter{page}{1}
+
+
+% -----------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+
+Western music theory has long recognised that the durational hierarchy
+of tonal music is organised around powers of two and three.  Whole notes
+divide into halves, quarters, eighths, and sixteenths (powers of 2);
+dotted values and compound metres introduce factors of three; the result
+is that every standard note duration is a smooth number---an integer of
+the form $2^{a} \cdot 3^{b}$---when expressed as a fraction of a fixed
+unit.  This constraint is so deeply embedded in notation that it goes
+unremarked: a ``non-smooth'' duration such as a fifth-note or a
+seventh-note would be not merely unusual but unnotatable in standard
+Western notation without resort to tuplets.
+
+
+What has not been investigated, to our knowledge, is whether
+smooth-number structure operates at a higher level---not in the duration
+of individual notes, but in the \emph{count} of times a structural
+element (a melodic motive, a rhythmic figure, a harmonic function)
+recurs within a piece.  If a motive appears, say, 18 times in a Bach
+prelude, is that 18 coincidental, or does it reflect the same
+binary-ternary architecture that governs the note durations themselves?
+More precisely: are motif occurrence counts smooth numbers significantly
+more often than one would expect by chance?
+
+
+This question is tractable through corpus analysis.  Automatic motif
+detection on a large collection of works produces thousands of
+occurrence counts; statistical testing can then determine whether smooth
+numbers are over-represented among them.  The present study applies this
+approach to a corpus of 4,447 files drawn primarily from Bach and the
+wider Baroque repertoire.
+
+
+Three individual pieces motivate and illustrate the central claim.  In
+Bach's Well-Tempered Clavier, Book~I, Prelude No.\,7 in E$\flat$ major,
+a characteristic stepwise figure in sixteenth notes (metric phase~1),
+counted together with its inversion, recurs exactly \textbf{192 times}---
+and $192 = 2^{6}{\cdot}3$.  In the WTC Book~I Fugue No.\,12 in F minor,
+a sixteenth-note figure that forms the main countersubject recurs exactly
+\textbf{96 times}---and $96 = 2^{5}{\cdot}3$.  In the BWV~944 Fugue in
+A minor, a three-note motive (a rising third followed by two descending
+steps) appears exactly \textbf{128 times}---and $128 = 2^{7}$.  The
+question is whether such alignments are systematically frequent across a
+large corpus.
+
+
+The study originates from a collection of manual observations.
+Examining Bach's keyboard works, the author repeatedly encountered cases
+where a thematically prominent motive---one appearing both in the opening
+statement and in developmental episodes---had a smooth total occurrence
+count.  However, any such observation immediately faces an objection:
+the identification of a motive as ``important'', the delimitation of its
+boundaries, and the choice of criteria for a match (exact intervals, or
+contour only, or rhythm only) are all irreducibly subjective.  Different
+analysts would identify different sets of ``important'' motives in the
+same piece and arrive at different counts.
+
+
+To avoid this circularity, the present study adopts a deliberately
+non-selective approach: every recurring pattern found by an automatic
+algorithm is included in the analysis, without human judgement about
+thematic significance.  This means that the pool of occurrence counts
+contains both the genuinely salient motivic cells that a trained analyst
+would identify and a large number of incidental coincidences---common
+scale fragments, stock accompanimental figures, and accidental
+recurrences.  The dilution of the dataset by such ``noise'' works
+\emph{against} finding smooth-number enrichment: if the effect survives
+despite it, the evidence is stronger than if only hand-picked
+``important'' motives were counted.  The fact that enrichment is
+$2.23\times$ even in this maximally inclusive regime suggests that the
+underlying signal, were it measured only over thematically central
+elements, would be considerably larger.
+
+
+The article proceeds as follows.  Section~\ref{sec:background} surveys
+relevant background.  Section~\ref{sec:methods} describes the corpus,
+the motif detection algorithm, and the statistical framework.
+Section~\ref{sec:cases} presents three illustrative cases.
+Section~\ref{sec:results} reports corpus-wide results for Bach and other
+composers.  Section~\ref{sec:discussion} discusses interpretations and
+limitations.  Section~\ref{sec:conclusion} concludes.  Annotated score
+excerpts are collected in the Appendix.
+
+
+% -----------------------------------------------------------------------
+\section{Background}
+\label{sec:background}
+
+
+\subsection{Smooth numbers in music}
+
+
+A positive integer $n$ is called \emph{$B$-smooth} if all its prime
+factors are at most $B$.  In the context of Western tonal music, the
+relevant class is $\{2, 3\}$-smooth numbers (also called 3-smooth or
+\emph{regular numbers}): integers of the form $2^{a} \cdot 3^{b}$ with
+$a, b \geq 0$.  These are precisely the numbers $1, 2, 3, 4, 6, 8, 9,
+12, 16, 18, 24, 27, 32, 36, 48, 54, 64, 72, 81, 96, 108, 128,\ldots$
+The intersection of this sequence with standard note durations (in units
+of sixty-fourth notes) is complete: every standard duration from the
+whole note (64) down to the sixty-fourth note (1) is smooth, as are all
+dotted values (96, 48, 24, 12, 6, 3) and compound-metre beat durations.
+
+
+The relevance of 3-smooth numbers to musical metre has been noted by
+several theorists.  \citet{Pressing1983} argues that 2 and 3 are the
+universal cognitive primitives of rhythmic organisation across world
+musics, with all referent pulse cycles generated by iterated
+multiplication by these factors.  \citet{London2004} makes this the
+centrepiece of a theory of metrical well-formedness: the
+perceptual-motor system can entrain only to beat subdivisions related by
+ratios of 2 or 3, so all metrically valid durations are smooth numbers
+by necessity.  What these accounts share is the observation that metric
+\emph{structure}---the hierarchy of beats, measures, phrases---is built
+from iterated doublings and triplings.
+
+
+This hierarchy extends well beyond the level of individual note
+durations.  At the level of \emph{hypermetre}, phrases in tonal music
+characteristically span 4 or 8 bars (occasionally 3, 6, or 12).  Binary
+dance movements in Bach's keyboard suites frequently have halves of 8,
+12, 16, or 24 bars; fugue expositions and episodes can often be
+measured in units of 4 or 8 bars.  Whether smooth bar-counts extend
+reliably to larger formal sections---development blocks, da capo
+spans---is less certain and would require systematic measurement.
+
+
+The hypothesis that smooth-number structure operates beyond bar
+lengths---extending to the counts of various types of musical events
+within a piece---was previously formulated and tested manually by the
+present author \citep{Vynograd2010a, VynogradSeryachkov2010, Vynograd2013}.
+Those studies examined several categories of ``metric points''
+(equidistant rhythmic group counts, harmonic function counts per
+section, melodic contour-step counts, and formal proportions) across
+selected Bach keyboard and orchestral suites and found smooth-number
+outcomes across all four domains.  The present study provides the first
+large-scale corpus validation of the same hypothesis, applied
+specifically to melodic interval-sequence motif occurrence counts across
+a corpus of 4,447 files.
+
+
+The present study asks whether the same arithmetic governs one further
+level: the \emph{multiplicity} with which a melodic motive recurs across
+the piece as a whole.  This is a different question from bar-count
+smoothness: a motive does not appear once per bar in any regular
+fashion, so its total occurrence count cannot simply inherit smoothness
+from formal structure.  The question is whether smooth-number alignment
+appears at the level of occurrence counts independently of such
+structural regularities.
+
+
+\subsection{Motif analysis}
+
+
+The automatic detection of melodic motifs in symbolic music has a
+substantial literature \citep{Lartillot2005, Collins2010}.  Most
+approaches define a motif as a recurring pattern of pitches, intervals,
+or rhythmic values and rank candidates by some measure of salience.  The
+present study uses a pipeline based on diatonic interval sequences
+extracted from a Music Encoding Initiative (MEI) representation:
+chromatic distinctions (major vs.\ minor third, etc.)\ are deliberately
+suppressed, following the principle that Bach's motivic technique
+operates at the level of melodic contour and step/leap distinction
+rather than exact chromatic content.  All recurring patterns with at
+least two occurrences are retained after deduplication; no salience
+threshold or MDL filter is applied at this stage.  (An MDL score is
+computed per pattern as a secondary quality indicator for manual
+exploration but plays no role in the corpus statistics.)  The deliberate
+absence of a salience filter means the dataset includes incidental
+recurrences alongside compositionally intended motives; as argued in
+\S\ref{sec:intro}, this dilution works against finding smooth-number
+enrichment and therefore strengthens the result if the effect is
+nonetheless present.
+
+
+\subsection{Occurrence counts and statistical testing}
+
+
+Statistical analysis of symbolic music corpora has addressed questions
+of style, authorship, tonality, and formal structure \citep{Huron2006,
+Temperley2007, Conklin2010}.  The specific question of whether numerical
+properties of occurrence counts are non-random appears to be new.  The
+methodological challenge is that occurrence counts follow a steeply
+falling distribution (most motifs occur 2--4 times; very high counts are
+rare), so a naive uniform null model is misleading---smooth numbers would
+appear enriched simply because they cluster at low values where counts
+are common.  We address this by using a \emph{log-uniform} null model,
+in which the prior probability of observing count $k$ is proportional to
+$1/k$.  Under this model, the expected smooth-number density is
+approximately 18.3\% for the Bach corpus range; the observed density is
+approximately 41.2\%, giving an enrichment ratio of $2.23\times$.  We
+also apply a \emph{shift test} as an additional check: if smooth counts
+are genuinely over-represented, counts shifted by $\pm 1$ should be less
+smooth-dense, and this asymmetry should be robust across threshold
+choices.
+
+
+% -----------------------------------------------------------------------
+\section{Corpus and Methods}
+\label{sec:methods}
+
+
+\subsection{Corpus}
+
+
+The corpus consists of 4,447 files analysed successfully in two formats:
+Humdrum \textbf{kern} (primarily from the CCARH MuseData and Ohio State
+University collections) and \textbf{MusicXML} (converted from LilyPond
+sources or downloaded from IMSLP).  The Bach subset comprises keyboard
+works (Well-Tempered Clavier Books~I and~II, Two- and Three-Part
+Inventions), chorales, violin partitas and sonatas (\bwv{1001}--1006),
+and cello suites (\bwv{1007}--1012), together with selected keyboard
+suites and preludes.  Additional composers in the extended corpus
+include Handel (1,169 files), Telemann (560 files), Corelli (251 files,
+primarily trio sonatas and concerti grossi), Domenico Scarlatti (65
+keyboard sonatas), Buxtehude (21 files), Frescobaldi (40 files), Haydn
+(9 files), Mozart (241 files), Beethoven (148 files), and others.
+
+
+All files were analysed successfully (0 parse errors).
+
+
+\subsection{Motif detection pipeline}
+
+
+As explained in \S\ref{sec:intro}, the analysis is deliberately
+non-selective: the algorithm extracts \emph{all} recurring patterns from
+each piece, not only those deemed musically significant by a human
+analyst.  The rationale is to avoid the circularity that would arise
+from counting only ``important'' motives, since the criterion of
+importance is not objectively definable.  Every pattern that recurs at
+least twice contributes an occurrence count to the dataset; the
+statistical test then asks whether smooth numbers are over-represented
+in the full, unfiltered collection.
+
+
+Score rendering and MEI extraction are performed by \textbf{verovio}
+6.1.0.  The analysis pipeline proceeds as follows.
+
+
+\begin{enumerate}
+\item \textbf{Voice separation.}  The MEI is parsed into per-voice note
+sequences with absolute onset times in quarter notes.  Grace notes are
+excluded; tied notes are merged; ornamental two-note slur pairs
+(appoggiaturas) are collapsed into single notes with combined duration.
+
+
+\item \textbf{Interval computation.}  For each consecutive pair of notes
+within a voice, a \emph{diatonic interval} is computed: $\mathrm{iv}
+= (\mathrm{octave} \times 7 + \mathrm{diatonic\ step\ of\ note\ 2}) -
+(\mathrm{octave} \times 7 + \mathrm{diatonic\ step\ of\ note\ 1})$.
+The chromatic alteration is discarded ($\mathrm{C}{\to}\mathrm{E}$ and
+$\mathrm{C}{\to}\mathrm{E}\flat$ both yield interval $+2$).  This
+captures melodic motion at the level of step/leap/direction rather than
+exact chromatic content, reflecting the common analytical observation
+that Bach's motivic technique is robust to transposition and mode
+mixture.
+
+
+\item \textbf{Feature tuple.}  Each melodic step is represented as a
+tuple (\emph{interval}, \emph{duration}, \emph{metric phase},
+\emph{onset}, \emph{contiguity flag}).  The \emph{metric phase} of a
+note is its position within the beat, discretised to the note's own
+duration as a unit (e.g.\ eighth notes in 4/4 time have two phases:
+$0 =$ on the beat, $1 =$ off the beat).  \emph{Contiguity} is false if
+a rest intervenes between two notes; patterns spanning rests are
+excluded.  Two patterns that share the same (interval, duration) body
+but differ in start phase are treated as distinct patterns, since metric
+placement is a primary component of motivic identity in tonal music.
+
+
+\item \textbf{Pattern finding.}  A sliding window of length 2 to
+unlimited scans each voice for recurring (interval, duration) sequences
+with matching start phase.  This produces a large number of candidates,
+the majority of which are incidental substrings rather than
+compositionally intended motives.  Candidates are deduplicated by
+sub-pattern dominance (a pattern is suppressed if it is a sub-sequence
+of a longer pattern with the same or higher occurrence count) and
+cyclic-shift equivalence.  Inverted forms (all intervals negated) are
+merged with their direct counterparts; the reported count is the union
+(direct + inverted $-$ coinciding positions).  All patterns with at
+least two occurrences are candidates; they are ranked by occurrence
+count (descending), with pattern length as a tiebreaker, and up to 50
+per piece are collected for the corpus statistics.  This means the
+dataset is weighted toward higher occurrence counts---the region where
+the smooth-number effect is expected to be strongest.
+\end{enumerate}
+
+
+A deliberate consequence of this approach is that pattern matching is
+mathematically exact.  If a motif is defined as the interval sequence
+$+1\,-1\,+2$, then only occurrences of precisely that sequence are
+counted; a variant with one interval altered---even if a human listener
+would perceive it as ``the same idea''---is a different pattern and is
+counted separately or not at all.  This strictness is not a limitation
+but a methodological choice.  Human motivic recognition is flexible,
+context-sensitive, and ultimately subjective: two analysts may disagree
+on whether a given passage instantiates a motif.  The formal approach
+replaces that judgement with a fixed criterion---interval, duration, and
+metric phase---applied uniformly and without exception.  Any relaxation
+of the criterion (allowing approximate intervals, or optional notes, or
+context-dependent boundaries) would reintroduce the analyst's ear as an
+uncontrolled variable, making the counts incomparable across pieces and
+analysts.  The price is that the formal count will sometimes miss what a
+musician considers an obvious variant; the gain is that the counts are
+reproducible, objective, and suitable for statistical aggregation.
+
+
+The analysis tool---\texttt{kern\_reader.py}---is an interactive score
+browser that renders any file in the corpus, overlays detected motif
+occurrences as coloured boxes on the score, and supports manual pattern
+search by interval sequence, contour, or rhythm.  Motifs are listed in
+a summary table with occurrence counts, pattern length, and a
+transposition profile for each occurrence.  The tool and corpus are
+available at \url{https://github.com/vindomestic-oss/m_a}.
+
+
+\subsection{Statistical framework}
+\label{sec:stats}
+
+
+Let $F(k)$ denote the number of times count $k$ appears across all
+retained patterns and all files.  We restrict attention to $k \geq 8$
+(below 8 the distinction between smooth and non-smooth is poorly defined
+and the counts are dense).  Let $S = \{8, 9, 12, 16, 18, 24, 27,
+\ldots\}$ be the set of smooth numbers $\geq 8$.
+
+
+\paragraph{Enrichment ratio (log-uniform model).}
+Let the null probability of observing count $k$ be
+\[
+  p_{0}(k) \;=\; \frac{1/k}{\displaystyle\sum_{j=8}^{K} 1/j},
+\]
+where $K$ is the maximum observed count.  The expected number of smooth
+observations under this model is
+\[
+  E \;=\; \sum_{\substack{k \in S \\ k \leq K}} p_{0}(k) \cdot N,
+\]
+where $N = \sum_{k} F(k)$ is the total number of observations with
+$k \geq 8$.  The enrichment ratio is $O/E$, where
+$O = \sum_{k \in S} F(k)$.
+
+
+\paragraph{Shift test.}
+For a threshold $T$, let
+\[
+  n_{\mathrm{smooth}}(T) = |\{i : c_{i} \geq T,\; c_{i} \in S\}|, \qquad
+  n_{\mathrm{total}}(T) = |\{i : c_{i} \geq T\}|,
+\]
+and similarly for $c_{i}+1$ and $c_{i}-1$.  The shift ratio at $T$ is
+\[
+  \frac{n_{\mathrm{smooth}}(T)\,/\,n_{\mathrm{total}}(T)}
+       {n_{\mathrm{smooth}+1}(T)\,/\,n_{\mathrm{total}+1}(T)}.
+\]
+A ratio $> 1$ means real counts fall on smooth numbers more often than
+counts shifted by $+1$.
+
+
+% -----------------------------------------------------------------------
+\section{Three Illustrative Cases}
+\label{sec:cases}
+
+
+Before presenting aggregate statistics, we examine three individual
+pieces where the smooth-number alignment is especially striking.
+
+
+\subsection{\bwv{852}: WTC Book~I, Prelude No.\,7 in E$\flat$ major}
+
+
+The prelude unfolds in three texturally distinct sections, each with a
+different density of the characteristic figure---a three-note stepwise
+run in sixteenth notes beginning on the second sixteenth of the beat
+(metric phase~1): the pattern \texttt{1/16;1;+1+1} in ascending form
+and its inversion \texttt{-1-1}.  The density of the figure varies
+across sections, yet the total across all voices and the full piece
+reaches exactly \textbf{192 occurrences}.  The number $192 = 2^{6}
+\cdot 3$ belongs to the binary-ternary hierarchy: it is three groups of
+64, or 12 groups of 16, or 8 groups of 24.
+
+
+A detail at the very end of the piece is worth noting.  Immediately
+after the 192nd occurrence of the figure, on the last beat before the
+closing chord, Bach writes what would have been the 193rd instance---but
+with the final sixteenth note subdivided into two thirty-second notes,
+rounding off the stepwise descent into a brief flourish.  This
+subdivision, unusual in the context of the piece, prevents the pattern
+from being counted as a clean instance of the figure (the duration
+criterion is not met for the last note).  Whether or not this ornamental
+adjustment was made with any awareness of the count, the result is that
+the total remains \textbf{192} rather than 193---a smooth number rather than a
+prime.
+
+
+(See Figure~\ref{fig:bwv852}.)
+
+
+\subsection{\bwv{857}: WTC Book~I, Fugue No.\,12 in F minor}
+
+
+The sixteenth-note figure $+1\,+1\,+1$ (three ascending diatonic steps)
+serves as the principal countersubject of this fugue, entering in the
+answer voice already in bar~2.  It is one of the most consistently
+recycled cells in the entire piece.  Counted across all voices, the
+figure recurs exactly \textbf{96 times}---and $96 = 2^{5} \cdot 3$.
+
+
+(See Figure~\ref{fig:bwv857}.)
+
+
+\subsection{\bwv{944}: Fugue in A minor}
+
+
+This harpsichord fugue in 3/4 time has a subject that opens directly
+with the figure \texttt{1/16;0;+2-1-1}---a rising third followed by two
+descending steps---as its very first notes, making it the subject's
+opening cell.  The pattern appears \textbf{128 times} throughout the
+fugue: $128 = 2^{7}$, one of the larger smooth counts observed in the
+Bach corpus.
+
+
+(See Figure~\ref{fig:bwv944}.)
+
+
+% -----------------------------------------------------------------------
+\section{Corpus Results}
+\label{sec:results}
+
+
+\subsection{Bach (full corpus, 1,943 files)}
+
+
+The total number of retained motif-occurrence counts with $k \geq 8$ is
+\textbf{30,251}.  The smooth-number subset accounts for \textbf{11,170}
+of these.  Under the log-uniform null model, the expected smooth count
+is approximately 5,002, giving an enrichment ratio of \textbf{2.23$\times$}.
+Table~\ref{tab:freq} shows the frequency of occurrence counts at
+selected smooth values.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Frequency of smooth occurrence counts in the Bach corpus
+  ($k \geq 8$).}
+\label{tab:freq}
+\begin{tabular}{lll}
+\toprule
+Count & Smooth form & Frequency \\
+\midrule
+8   & $2^{3}$           & 3,060 \\
+9   & $3^{2}$           & 2,508 \\
+12  & $2^{2}{\cdot}3$   & 1,900 \\
+16  & $2^{4}$           & 1,001 \\
+18  & $2{\cdot}3^{2}$   & 981   \\
+24  & $2^{3}{\cdot}3$   & 511   \\
+27  & $3^{3}$           & 375   \\
+32  & $2^{5}$           & 308   \\
+36  & $2^{2}{\cdot}3^{2}$ & 192 \\
+48  & $2^{4}{\cdot}3$   & 103   \\
+54  & $2{\cdot}3^{3}$   & 82    \\
+64  & $2^{6}$           & 51    \\
+72  & $2^{3}{\cdot}3^{2}$ & 28  \\
+81  & $3^{4}$           & 19    \\
+96  & $2^{5}{\cdot}3$   & 13    \\
+108 & $2^{2}{\cdot}3^{3}$ & 14  \\
+128 & $2^{7}$           & 10    \\
+144 & $2^{4}{\cdot}3^{2}$ & 3   \\
+192 & $2^{6}{\cdot}3$   & 1     \\
+216 & $2^{3}{\cdot}3^{3}$ & 1   \\
+288 & $2^{5}{\cdot}3^{2}$ & 2   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+For comparison, the immediately adjacent non-smooth count 10 appears
+2,267 times and count 11 appears 1,865 times against 12's 1,900; count
+25 appears 452 times against 24's 511; count 37 appears 196 times
+against 36's 192 and 32's 308.  The enrichment at smooth positions is
+most clearly visible at thresholds $\geq 24$, where the frequency
+distribution has thinned enough to reduce noise.
+
+
+The shift test strengthens the conclusion.  Table~\ref{tab:shift} shows
+the smooth density of real counts versus counts shifted by $\pm 1$, at
+several thresholds.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Shift test results (Bach corpus, shifts $+1$ and $-1$).}
+\label{tab:shift}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{rrrrrrrr}
+\toprule
+Threshold & $n$ (real) & Density & Density & Ratio & Density & Ratio \\
+          &            & (real) & ($+1$) & $+1$ & ($-1$) & $-1$ \\
+\midrule
+$\geq 14$ & 17,124 & 0.216 & 0.232 & 0.93$\times$ & 0.197 & 1.10$\times$ \\
+$\geq 16$ & 14,563 & 0.254 & 0.191 & \textbf{1.33$\times$} & 0.231 & 1.10$\times$ \\
+$\geq 18$ & 12,540 & 0.215 & 0.140 & \textbf{1.54$\times$} & 0.187 & 1.15$\times$ \\
+$\geq 24$ &  8,391 & 0.205 & 0.149 & \textbf{1.37$\times$} & 0.188 & 1.09$\times$ \\
+$\geq 32$ &  5,265 & 0.158 & 0.091 & \textbf{1.74$\times$} & 0.140 & 1.13$\times$ \\
+$\geq 36$ &  4,257 & 0.124 & 0.065 & \textbf{1.89$\times$} & 0.118 & 1.05$\times$ \\
+$\geq 48$ &  2,514 & 0.133 & 0.081 & \textbf{1.65$\times$} & 0.121 & 1.10$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+The anomaly at threshold 14 (ratio $< 1$) reflects the high raw
+frequency of count 15 falling just below the smooth pair (16, 18).
+Above threshold 16, the shift ratio rises monotonically and is largest
+at high thresholds, where the signal-to-noise ratio is best.  The
+effect is consistently stronger against the $+1$ shift than against the
+$-1$ shift across all thresholds $\geq 16$ ($1.33\times$ vs.\
+$1.10\times$ at $\geq 16$; $1.89\times$ vs.\ $1.05\times$ at $\geq
+36$), indicating that the count immediately \emph{above} a smooth number
+is more reliably depleted than the count immediately \emph{below}---an
+asymmetry discussed in \S\ref{sec:asymmetry}.
+
+
+\subsection{Cross-composer comparison}
+
+
+Table~\ref{tab:composers} summarises enrichment ratios (log-uniform) for
+all composers with $\geq 15$ files in the corpus.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Smooth-number enrichment by composer.}
+\label{tab:composers}
+\begin{tabular}{lrr}
+\toprule
+Composer & Files & Enrichment (log-uniform) \\
+\midrule
+Bach (all)          & 1,943 & $2.23\times$ \\
+Handel              & 1,169 & $1.77\times$ \\
+Telemann            &   560 & $1.97\times$ \\
+Corelli             &   251 & $1.89\times$ \\
+Domenico Scarlatti  &    65 & $1.99\times$ \\
+Frescobaldi         &    40 & $1.70\times$ \\
+Buxtehude           &    21 & $1.66\times$ \\
+Mozart              &   241 & $2.05\times$ \\
+Beethoven           &   148 & $1.66\times$ \\
+Haydn               &     9 & $1.77\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+All values exceed $1.5\times$, suggesting that smooth-number alignment
+in motif counts is not a peculiarity of Bach but a general feature of
+metrically regular Western tonal music from roughly 1600 to 1800.  The
+Handel and Telemann datasets are the two largest in the cross-composer
+comparison (1,169 and 560 files respectively), and both show robust
+enrichment ($1.77\times$ and $1.97\times$) confirmed by shift tests that
+are consistently positive from threshold $\geq 16$ onward.  The
+enrichment ratios for Handel and Telemann are close to Bach's
+($2.23\times$), suggesting that smooth-number alignment in motif counts
+is a general property of Baroque compositional practice rather than a
+distinguishing feature of Bach in particular.  What does distinguish
+Bach is the \emph{scale} of the smooth counts: in the Bach corpus,
+motifs recur at smooth counts reaching \textbf{96}, \textbf{128}, \textbf{192}, and \textbf{288}; in Handel
+the largest observed smooth count is \textbf{144} (a single instance), and in
+Telemann \textbf{81}.  This difference in upper range reflects the greater
+density and elaboration of motivic development in Bach's contrapuntal
+writing, while the comparable enrichment ratios confirm that the
+underlying arithmetic principle operates across the Baroque repertoire
+regardless of compositional scale.  The differences between composers
+are not large enough to draw firm conclusions from the present corpus
+sizes; a dedicated cross-composer study with larger per-composer samples
+is warranted.
+
+
+The two Classical-period composers in the corpus show contrasting
+pictures.  Mozart (241 files, $2.05\times$) matches Baroque enrichment
+levels without attenuation: the shift ratio against the $+1$ shift is
+consistently positive from threshold $\geq 16$ ($1.45\times$) through
+$\geq 96$ ($2.40\times$), and the ratio against the $-1$ shift stays
+near or above 1.0 across all but the highest threshold.  The largest
+observed smooth count in the Mozart corpus is 216 (K.\,459 and K.\,622).
+Beethoven (148 files, $1.66\times$) presents a qualitatively different
+picture.  While the $+1$ shift ratio is consistently positive
+($1.29\times$ at $\geq 16$), the $-1$ shift ratio falls systematically
+below 1.0 at high thresholds: $0.92\times$ at $\geq 36$, $0.75\times$
+at $\geq 48$, $0.82\times$ at $\geq 64$.  This means that counts just
+\emph{below} a smooth number ($N-1$) are denser than smooth counts
+themselves at these thresholds---an asymmetry opposite to the one
+observed for Bach and the Baroque composers, where smooth counts form a
+local density maximum.  Whether this reflects a genuine stylistic shift
+in how repetition is organised in Beethoven, or is an artefact of the
+corpus composition (primarily string quartets and symphonies, with
+multi-movement structures counted as separate files), cannot be
+determined from the present data.
+
+
+% -----------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+
+\subsection{Interpretation}
+
+
+Why would motif occurrence counts tend to be smooth numbers?  A naive
+answer---that smooth counts are inherited from the smooth bar-counts of
+formal sections---does not hold up.  Motifs do not appear once per bar
+in any regular fashion; they arise irregularly across voices, sections,
+and developmental episodes.  A motive might enter in bar~1, bar~5,
+bars~9--12, and then again in the recapitulation, with no regular
+spacing.  That such irregular occurrences should nonetheless sum to a
+smooth number is precisely the non-trivial observation that requires
+explanation.
+
+
+A more plausible hypothesis points toward the organisation of memory
+rather than the organisation of form.  Human memory---and arguably
+memory in biological neural networks more broadly---operates in
+hierarchical structures that favour powers of two and three: information
+is grouped, chunked, and rehearsed in units of 2, 4, 8 or 3, 6, 12.
+If the composer's internalised sense of ``enough repetition'' or
+``satisfying closure'' is calibrated by these same memory structures,
+smooth-number totals would emerge as a byproduct of how musical material
+is retained and deployed, rather than as a consequence of any explicit
+counting or formal planning.
+
+
+A more concrete formulation of this hypothesis \citep{Vynograd2013}
+proposes that the brain maintains implicit binary-ternary ``counters''
+for musical events during both listening and composition.  If incoming
+events are stored by grouping signals into pairs and triples---the same
+chunking principle that governs note durations and metric
+hierarchy---then the counter's accumulated total at any stage is of the
+form $2^{a}{\cdot}3^{b}$.  The sense of ``complete'' or ``enough'' would
+correspond to the counter reaching its most stable state, where all
+pairs and triplets are evenly filled.  This account does not require the
+composer to consciously plan a smooth total; it only requires that the
+intuitive sense of closure is calibrated by a binary-ternary memory
+architecture operating below the threshold of awareness.  The
+relationship between this conjecture and the empirical data remains an
+open question for future investigation.
+
+
+A further observation bears on this hypothesis.  In several pieces the
+smooth-number structure extends not merely to the union count of a motif
+and its inversion, but to the direct and inverted subcounts individually.
+In Bach's Invention No.\,1 (\bwv{772}), the figure $-1\,+2\,-1$ in
+sixteenth notes occurs \textbf{24 times} in direct form and \textbf{8
+times} in inverted form, for a union of \textbf{32}---and $24 =
+2^{3}{\cdot}3$, $8 = 2^{3}$, $32 = 2^{5}$ are all smooth.  The
+partition itself, not only the total, falls on smooth values.  This
+would be a remarkable coincidence under any model in which direct and
+inverted occurrences are distributed independently; it suggests instead
+that the binary-ternary constraint operates separately on each form of
+the motif as it is deployed across the piece.
+
+
+\subsection{The shift-test asymmetry}
+\label{sec:asymmetry}
+
+
+The shift test reveals a consistent asymmetry: real counts are more
+strongly differentiated from shift~$+1$ than from shift~$-1$ (see
+Table~\ref{tab:shift}, where the $+1$ ratios are systematically larger
+than the corresponding $-1$ ratios at thresholds $\geq 16$).  This
+means that the count immediately \emph{above} a smooth number is more
+consistently depleted than the count immediately below.  A possible
+explanation is that when a motive ``aims'' for a smooth count of $N$,
+the actual observed count is $N$ or $N-1$ (one occurrence missed or
+merged) more often than $N+1$ (an extra stray occurrence added).  This
+is consistent with composers treating smooth targets as upper bounds
+rather than exact specifications.  The asymmetry is an empirical
+observation; we do not propose a causal mechanism here.
+
+
+\subsection{Limitations}
+
+
+\paragraph{Algorithmic dependence.}
+The occurrence counts depend on the motif detection algorithm, which
+makes choices about pattern length, phase matching, and inversion
+merging.  Different algorithmic choices would produce different count
+distributions.  We have verified that the enrichment result is robust to
+the main parameter choices (minimum length $\geq 2$ vs.\ $\geq 3$, with
+and without inversion merging), but a comprehensive sensitivity analysis
+is left for future work.
+
+
+\paragraph{Inversion merging.}
+The union count (direct + inverted $-$ coinciding) differs from the
+direct count by a variable amount that depends on how often the inverted
+form actually appears in the piece; in practice the ratio of inverted to
+direct occurrences varies widely across motifs and pieces.  Merging
+therefore does not systematically double counts, and the doubling
+artefact ($2N$ smooth whenever $N$ smooth) does not apply.  For
+transparency we report the enrichment both with and without inversion
+merging: direct-only $2.05\times$ vs.\ merged $2.23\times$.  The
+difference is modest ($\sim 9\%$), confirming that inversion merging
+does not artificially inflate the result.
+
+
+\paragraph{Corpus composition.}
+The corpus is not a representative sample of all Western tonal music;
+it over-represents Bach and keyboard music.  The cross-composer
+comparison in \S\ref{sec:results} suggests the effect is widespread,
+but replication on a more balanced corpus is needed.
+
+
+\paragraph{Multiple testing.}
+Each piece contributes multiple occurrence counts, and the counts are
+not fully independent.  However, the dataset is partially decorrelated
+by construction: a sub-pattern $B$ is retained only if its occurrence
+count exceeds that of every parent pattern $A$ that subsumes it---counts
+fully explained by a longer containing pattern are suppressed and do not
+appear as separate entries.  The remaining source of dependence (multiple
+motifs per file) is mitigated by the fact that smooth counts appear
+distributed across independent files throughout the corpus.  We treat
+this as a descriptive corpus study rather than a confirmatory
+statistical test; $p$-values are not reported.
+
+
+\subsection{Specificity control: prime numbers and the depletion
+counterpart}
+
+
+A natural question is whether the enrichment we observe is specific to
+smooth numbers, or whether it would appear for any arithmetically
+``notable'' class---for instance, prime numbers.  We applied the same
+log-uniform methodology to prime numbers ($\geq 8$) in the Bach corpus,
+and further partitioned the full range of observed counts by largest
+prime factor to identify which number class is \emph{depleted} as a
+counterpart to the smooth-number enrichment.
+
+
+Table~\ref{tab:classes} shows the full partition of the 30,251 Bach
+observations ($k \geq 8$) by the arithmetic character of $k$.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Enrichment by arithmetic class (Bach corpus, $k \geq 8$,
+  log-uniform model).  Classes are mutually exclusive and exhaustive.}
+\label{tab:classes}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrrr}
+\toprule
+Class & Description & Observed & Obs.\,\% & Prior\,\% & Enrichment \\
+\midrule
+$2^{a}{\cdot}3^{b}$        & Smooth numbers           & 11,170 & 36.9\% & 16.5\% & $\mathbf{2.23\times}$ \\
+Largest prime factor $= 5$ & e.g.\ 10, 15, 20, 25\ldots &  5,460 & 18.0\% & 11.6\% & $1.56\times$ \\
+Largest prime factor $= 7$ & e.g.\ 14, 21, 28, 35\ldots &  2,955 &  9.8\% &  8.9\% & $1.09\times$ \\
+Primes $\geq 11$           & 11, 13, 17, 19, 23\ldots  &  7,406 & 24.5\% & 22.6\% & $1.08\times$ \\
+Composite, prime factor $\geq 11$ & e.g.\ $11{\cdot}2$, $13{\cdot}3$\ldots & 3,260 & 10.8\% & 40.4\% & $\mathbf{0.27\times}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Three observations stand out.  First, the enrichment is a strictly
+\emph{decreasing} function of the largest prime factor: $2.23\times$
+(factor $\leq 3$) $\to$ $1.56\times$ (factor $\leq 5$) $\to$
+$1.09\times$ (factor $\leq 7$) $\to$ $1.08\times$ (primes, dominated by
+$11+$).  Second, prime numbers per se show near-chance enrichment
+($1.08\times$), confirming that being a ``notable'' number is not
+sufficient---the effect requires specifically the $2 \cdot 3$ structure.
+Third, and most importantly, the depletion is concentrated in numbers
+with a prime factor $\geq 11$: these account for 40\% of the log-prior
+weight but only 11\% of observations, yielding a $\mathbf{0.27\times}$
+ratio.  This group---numbers like 11, 22, 33, 44, 55, 66, 77, 88,
+99\ldots---is strongly avoided.  The enrichment of smooth numbers is not
+a statistical artefact of normalisation; it is the mirror image of a
+genuine depletion of large-prime-factor counts.
+
+
+\subsection{Implications for computational music analysis and
+generation}
+
+
+The findings suggest a concrete direction for machine learning
+approaches to tonal music.  Current neural-network models for music
+generation---whether token-based (Music Transformer and its successors)
+or diffusion-based---are trained to reproduce statistical regularities
+at the level of individual notes, chords, and short phrases, but have no
+mechanism to enforce smooth-number occurrence counts at the level of
+whole-piece structure.  If such counts are indeed a property of coherent
+tonal composition rather than incidental noise, models trained without
+awareness of this constraint will tend to produce music that violates
+it---a subtle but potentially audible source of the sense that
+AI-generated music, however locally fluent, lacks large-scale
+compositional logic.  Incorporating a smooth-count prior as a structural
+constraint---for instance, as a regularisation term on the total count
+of a recurring cell, or as part of a hierarchical generative model with
+explicit ``how many times'' latent variables---is a testable modification
+that could improve the coherence of generated output.
+
+
+Beyond generation, the binary-ternary structure of occurrence counts
+motivates a specific hypothesis about the \emph{internal organisation}
+of a motif's appearances within a piece.  The present analysis counts
+only the total number of occurrences; it does not examine how those
+occurrences are distributed across the piece's timeline or how the
+motif is transposed at each entry.  A natural conjecture is that the
+sequence of entries is itself hierarchically organised: occurrences may
+cluster into groups of 2 or 3 at each structural level, with
+transpositions following a corresponding binary or ternary pattern.  If
+such hierarchical grouping exists, it would explain \emph{why} totals
+are smooth---they would be products of the smooth sub-group sizes---and
+would represent a deeper level of binary-ternary architecture in
+compositional structure than the mere smoothness of the total count.
+Testing this hypothesis requires a sequential analysis of motif-entry
+timelines combined with transposition profiles, which the present tool
+already computes per motif; applying it systematically across the corpus
+is a natural next step.
+
+
+% -----------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+
+We have shown that motif occurrence counts in a large corpus of 1,943
+Bach works are smooth numbers (of the form $2^{a} \cdot 3^{b}$)
+approximately $2.23\times$ more often than expected under a log-uniform
+null model, with the excess confirmed by a shift test that is robust to
+threshold choice and reaches $1.89\times$ at threshold $\geq 36$.  The
+pattern is consistent across Baroque composers (Handel $1.77\times$,
+Telemann $1.97\times$, Corelli $1.89\times$, Scarlatti $1.99\times$,
+Buxtehude $1.66\times$, Frescobaldi $1.70\times$) and extends into the
+Classical period: Mozart ($2.05\times$) shows enrichment fully
+comparable to the Baroque corpus, while Beethoven ($1.66\times$) shows a
+related but structurally different pattern in which the $-1$ shift ratio
+drops below 1.0 at high count thresholds, suggesting the binary-ternary
+constraint operates differently in his style.
+
+
+The result documents a level of smooth-number organisation that has not
+previously been described: not in note durations or bar lengths, but in
+the count of times a structural element recurs across a piece.  Three
+individual pieces from Bach illustrate the pattern with particular
+clarity: WTC~I Prelude No.\,7 (\textbf{192} occurrences), WTC~I Fugue No.\,12
+(\textbf{96} occurrences), and \bwv{944} Fugue (\textbf{128} occurrences).  Since motifs
+appear irregularly within a piece---not once per bar, not in any
+predictable spacing---a purely formal or structural explanation does not
+account for the result.  The mechanism remains an open question; we
+tentatively suggest that it may be rooted in the binary-ternary
+organisation of memory and repetition in biological neural systems, but
+this hypothesis requires independent investigation.
+
+
+% -----------------------------------------------------------------------
+\section*{Acknowledgements}
+
+
+The kern files analysed in this study are drawn from the CCARH MuseData
+collection and the Ohio State University kern corpus.  Score rendering
+and MEI extraction are performed by the verovio music engraving library
+(version 6.1.0).
+
+
+\section*{Declaration of Interest}
+
+
+The author reports there are no competing interests to declare.
+
+
+\section*{Funding}
+
+
+This research received no external funding.
+
+
+\section*{Data Availability}
+
+
+The motif analysis tool and the full corpus of kern and MusicXML files
+analysed in this study are freely available at
+\url{https://github.com/vindomestic-oss/m_a}.
+
+
+% -----------------------------------------------------------------------
+\bibliographystyle{apalike}
+\bibliography{refs}
+
+
+% -----------------------------------------------------------------------
+% APPENDICES
+% -----------------------------------------------------------------------
+\appendix
+\counterwithin*{figure}{section}   % figures continue numbering across appendices
+
+
+% Reset figure counter so Appendix figures start at 1
+\setcounter{figure}{0}
+
+
+\section{Annotated Score Excerpts}
+\label{app:excerpts}
+
+
+Each excerpt shows the system containing the first occurrence of the
+motif and the system containing the last occurrence.  Where a motif and
+its inversion are counted separately, the caption gives the format
+``$N$ direct\,/\,$M$ inverted\,/\,total''.
+
+
+The excerpts were generated with \texttt{kern\_reader}, an open-source
+score browser and motif-search tool developed for this study.  To
+reproduce: clone \url{https://github.com/vindomestic-oss/m_a}, then
+\texttt{pip install verovio music21 pillow} and run
+\texttt{python kern\_reader.py}.
+
+
+\subsection*{Article Figures (\S\ref{sec:cases})}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image1}
+  \caption{\bwv{852}, WTC~I Prelude~7 in E$\flat$ major ---
+    \texttt{1/16;1;+1+1} and inversion --- \textbf{192} occurrences ($2^{6}{\cdot}3$).}
+  \label{fig:bwv852}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image2}
+  \caption{\bwv{857}, WTC~I Fugue~12 in F minor ---
+    \texttt{1/16;1;+1+1+1} and inversion --- \textbf{96} occurrences ($2^{5}{\cdot}3$).}
+  \label{fig:bwv857}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image3}
+  \caption{\bwv{944}, Fugue in A minor ---
+    \texttt{1/16;0;+2-1-1} and inversion --- \textbf{128} occurrences ($2^{7}$).}
+  \label{fig:bwv944}
+\end{figure}
+
+
+\subsection*{Inventions}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image4}
+  \caption{\bwv{772}, Invention~1 ---
+    \texttt{1/16;1;-1-1-1+2-1+2-1} --- \textbf{27} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image5}
+  \caption{\bwv{772}, Invention~1 ---
+    \texttt{1/16;1;-1+2-1} --- \textbf{24} direct\,/\,\textbf{8} inverted\,/\,\textbf{32} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image6}
+  \caption{\bwv{773}, Invention~2 ---
+    \texttt{(1/4)1/16;0;-1-1-1} with inversion --- \textbf{36} occurrences
+    (opening cell of the subject).}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image7}
+  \caption{\bwv{773}, Invention~2 ---
+    \texttt{1/16;0;-1-1-1-1-1} --- \textbf{16} occurrences.}
+\end{figure}
+
+
+\subsection*{Sinfonias}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image8}
+  \caption{\bwv{787}, Sinfonia~1 ---
+    \texttt{1/16;0;-1+1+1} --- \textbf{27} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image9}
+  \caption{\bwv{787}, Sinfonia~1 ---
+    \texttt{1/16;1;+1+1+1+1+1+1+1} --- \textbf{24} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image10}
+  \caption{\bwv{788}, Sinfonia~2 ---
+    \texttt{1/8;2;+0-2} --- \textbf{24} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image11}
+  \caption{\bwv{788}, Sinfonia~2 ---
+    \texttt{1/8;1;+1+1} --- \textbf{16} direct\,/\,11 inverted\,/\,\textbf{27} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image12}
+  \caption{\bwv{788}, Sinfonia~2 ---
+    \texttt{1/16;1;-1-1-1-1-1} --- 20 occurrences.}
+\end{figure}
+
+
+\subsection*{Well-Tempered Clavier I}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image13}
+  \caption{\bwv{846}, Fugue~1 in C major ---
+    \texttt{1/8;1;+1+1+1} --- \textbf{24} occurrences (opening cell of the subject).}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image14}
+  \caption{\bwv{846}, Fugue~1 in C major ---
+    \texttt{1/32;2;-1-1} --- \textbf{24} direct\,/\,3 inverted\,/\,\textbf{27} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image15}
+  \caption{\bwv{847}, Fugue~2 in C minor ---
+    \texttt{1/8;1;-1-1} --- \textbf{18} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image2}
+  \caption{\bwv{857}, Fugue~12 in F minor ---
+    \texttt{1/16;1;+1+1+1} --- \textbf{96} occurrences.}
+\end{figure}
+
+
+\subsection*{Well-Tempered Clavier II}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image16}
+  \caption{\bwv{870}, Prelude~1 in C major ---
+    \texttt{1/16;2;-1+1} --- \textbf{32} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image17}
+  \caption{\bwv{870}, Prelude~1 in C major ---
+    \texttt{1/16;1;+1+1} --- \textbf{24} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image18}
+  \caption{\bwv{871}, Fugue~1 in C major ---
+    \texttt{1/16;3;+1+1-2+1-2} --- \textbf{27} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image19}
+  \caption{\bwv{871}, Fugue~1 in C major --- thematic seed
+    \texttt{1/16,1/16,>1/16;3;-1+1} --- \textbf{32} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image20}
+  \caption{\bwv{882}, Fugue~11 in F major ---
+    \texttt{1/16;0;+1+1} --- \textbf{72} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image21}
+  \caption{\bwv{882}, Fugue~11 in F major ---
+    \texttt{1/16;1;-1+1} --- \textbf{18} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image22}
+  \caption{\bwv{893}, Prelude~22 in B$\flat$ minor ---
+    \texttt{(1/2)1/8;0;-1-1-1} --- \textbf{27} occurrences (opening cell of the subject).}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image23}
+  \caption{\bwv{893}, Prelude~22 in B$\flat$ minor ---
+    \texttt{1/8;0;-1-1-1} --- \textbf{81} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image24}
+  \caption{\bwv{893}, Fugue~22 in B$\flat$ minor ---
+    \texttt{1/8;0;+1+1} --- \textbf{108} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image25}
+  \caption{\bwv{893}, Fugue~22 in B$\flat$ minor ---
+    \texttt{1/4;0;-4+1} --- \textbf{27} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image26}
+  \caption{\bwv{888}, Fugue~19 in A major ---
+    \texttt{1/16;1;-1-1} --- \textbf{81} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image27}
+  \caption{\bwv{888}, Fugue~19 in A major ---
+    \texttt{1/16;1;-1-1+1-3+1+1-1} ---
+    \textbf{32} direct\,/\,4 inverted\,/\,\textbf{36} total (second element of the subject).}
+\end{figure}
+
+
+\subsection*{French Suites}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image28}
+  \caption{\bwv{812}, French Suite~1, Gigue ---
+    \texttt{1/32;1;-1-1} --- 25 direct\,/\,\textbf{16} inverted\,/\,\textbf{36} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image29}
+  \caption{\bwv{812}, French Suite~1, Gigue --- thematic element
+    \texttt{+1-1-1-1-1+2} --- \textbf{9} direct\,/\,7 inverted\,/\,\textbf{16} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image30}
+  \caption{\bwv{817}, French Suite~6, Gigue ---
+    \texttt{1/16;0;-1-1+1+1+1} --- \textbf{18} occurrences.}
+\end{figure}
+
+
+\subsection*{The Art of Fugue}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image31}
+  \caption{Contrapunctus~XI ---
+    \texttt{1/8;1;+1+0+0} --- 68 direct\,/\,\textbf{24} inverted\,/\,\textbf{81} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image32}
+  \caption{Contrapunctus~XI ---
+    \texttt{1/8;0;+0+0-2+1} --- \textbf{54} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image33}
+  \caption{Contrapunctus~XI ---
+    \texttt{1/8;1;+1+0+0-2+1} --- \textbf{48} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image34}
+  \caption{Contrapunctus~XI --- full motif
+    \texttt{-2+1+0+0-2+1} --- \textbf{24} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image35}
+  \caption{Contrapunctus~XI ---
+    \texttt{(1/2)1/8,1/8,>1/8;1;+1-1} with inversion ---
+    24\,/\,\textbf{48} occurrences.}
+\end{figure}
+
+
+\subsection*{Organ Works}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image36}
+  \caption{\bwv{668}, ``Vor deinen Thron'' ---
+    \texttt{1/8;0;+1+1} --- \textbf{81} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image37}
+  \caption{\bwv{529}, Organ Concerto in D minor, mvt.\,I ---
+    \texttt{1/16;0;-1-1} --- \textbf{128} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image38}
+  \caption{\bwv{529}, mvt.\,I --- thematic seed
+    \texttt{-1+1+2-2-1+1} --- \textbf{36} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image39}
+  \caption{\bwv{529}, mvt.\,I ---
+    \texttt{1/8;1;-2+2} --- \textbf{36} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image40}
+  \caption{\bwv{544}, Prelude and Fugue in B minor, mvt.\,II ---
+    \texttt{1/8;0;+1+1+1} --- \textbf{96} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image41}
+  \caption{\bwv{544}, mvt.\,II ---
+    \texttt{1/8;1;-1+1+1} --- \textbf{81} occurrences.}
+\end{figure}
+
+
+\subsection*{Violin Partitas}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image42}
+  \caption{\bwv{1002}, Partita~1 ---
+    \texttt{1/16;2;-1-1-1-1} --- \textbf{48} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image43}
+  \caption{\bwv{1002}, Partita~1 ---
+    \texttt{1/16;1;+1+1+1+1+1+1+1} --- \textbf{32} occurrences.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image44}
+  \caption{\bwv{1002}, Partita~1 ---
+    \texttt{1/16;1;+1+1+1+1+1+1+1+1+1} --- \textbf{18} occurrences.}
+\end{figure}
+
+
+% -----------------------------------------------------------------------
+\section{Score Excerpts: Top Bach Motifs}
+\label{app:top}
+
+
+The automated analysis described in \S\ref{sec:methods} is deliberately
+non-selective: every recurring figure that satisfies the minimum
+occurrence threshold contributes to the statistical analysis, regardless
+of whether it would be considered thematically significant by a human
+analyst.  This is essential for the validity of the corpus statistics.
+
+
+Once the ranked list exists, however, there is no methodological barrier
+to examining the actual score for selected figures and asking whether
+the counts are comprehensible in musical terms.  This appendix presents
+the top-ranked motifs (highest occurrence count per piece) from the
+analysed WTC~I--II, Inventions, and Violin Partitas and Sonatas,
+together with brief observations where the musical situation is
+particularly clear.
+
+
+Motif patterns are given in the search format \texttt{dur;phase;intervals}
+(e.g.\ \texttt{1/16;0;+1+1}).  Counts are shown as
+``$N$ direct\,/\,$M$ inverted\,/\,total'' when both forms are present,
+or as a single total when only the union is relevant.
+
+
+\subsection*{Well-Tempered Clavier I, Preludes}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image45}
+  \caption{\bwv{852}, Prelude~7 in E$\flat$ major ---
+    \texttt{1/16;1;+1+1} --- 93 direct\,/\,107 inverted\,/\,\textbf{192} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image46}
+  \caption{\bwv{859}, Prelude~14 in F$\sharp$ minor ---
+    \texttt{1/16;0;-1-1+2} --- 50 direct\,/\,15 inverted\,/\,\textbf{64} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image47}
+  \caption{\bwv{\textbf{864}}, Prelude~19 in A major ---
+    \texttt{1/16;0;+1+1} --- 23 direct\,/\,45 inverted\,/\,\textbf{64} total.}
+\end{figure}
+
+
+\subsection*{Well-Tempered Clavier I, Fugues}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image48}
+  \caption{\bwv{857}, Fugue~12 in F minor ---
+    \texttt{1/16;1;+1+1+1} --- 62 direct\,/\,38 inverted\,/\,\textbf{96} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image49}
+  \caption{\bwv{854}, Fugue~9 in E major ---
+    \texttt{1/16;0;-1+1} --- 71 direct\,/\,1 inverted\,/\,\textbf{72} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image50}
+  \caption{\bwv{859}, Fugue~14 in F$\sharp$ minor ---
+    \texttt{1/8;1;+1+1+1} --- 39 direct\,/\,19 inverted\,/\,\textbf{54} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image51}
+  \caption{\bwv{862}, Fugue~17 in A$\flat$ major ---
+    \texttt{1/16;1;-1-1-1} --- 29 direct\,/\,\textbf{27} inverted\,/\,\textbf{54} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image52}
+  \caption{\bwv{862}, Fugue~17 in A$\flat$ major ---
+    \texttt{1/16;3;+1+1+1} --- 14 direct\,/\,34 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image53}
+  \caption{\bwv{860}, Fugue~15 in G major ---
+    \texttt{1/16;3;-1-1-1} --- 37 direct\,/\,11 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image54}
+  \caption{\bwv{866}, Fugue~21 in B$\flat$ major ---
+    \texttt{1/16;0;-1-1-1} --- 19 direct\,/\,29 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image55}
+  \caption{\bwv{869}, Fugue~24 in B minor ---
+    \texttt{1/16;3;-1+1+1} --- 41 direct\,/\,7 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\subsection*{Well-Tempered Clavier II, Preludes}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image56}
+  \caption{\bwv{893}, Prelude~22 in B$\flat$ minor ---
+    \texttt{1/8;0;-1-1-1} --- 43 direct\,/\,42 inverted\,/\,\textbf{81} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image57}
+  \caption{\bwv{893}, Prelude~22 in B$\flat$ minor ---
+    \texttt{1/8;0;+1+1+1+1-2} --- 35 direct\,/\,17 inverted\,/\,\textbf{48} total
+    (second element of the subject).}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image58}
+  \caption{\bwv{888}, Prelude~19 in A major ---
+    \texttt{1/8;0;+2-1} --- 34 direct\,/\,14 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\subsection*{Well-Tempered Clavier II, Fugues}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image59}
+  \caption{\bwv{893}, Fugue~22 in B$\flat$ minor ---
+    \texttt{1/8;0;+1+1} --- 66 direct\,/\,53 inverted\,/\,\textbf{108} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image60}
+  \caption{\bwv{893}, Fugue~22 in B$\flat$ minor ---
+    \texttt{1/4;0;-4+1} --- \textbf{27} direct\,/\,23 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image61}
+  \caption{\bwv{889}, Fugue~20 in A minor ---
+    \texttt{1/32;2;-1-1} --- 56 direct\,/\,40 inverted\,/\,\textbf{96} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image62}
+  \caption{\bwv{889}, Fugue~20 in A minor ---
+    \texttt{1/32;1;-1-1-1} --- 53 direct\,/\,19 inverted\,/\,\textbf{72} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image63}
+  \caption{\bwv{888}, Fugue~19 in A major ---
+    \texttt{1/16;1;-1-1} --- 52 direct\,/\,45 inverted\,/\,\textbf{81} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image64}
+  \caption{\bwv{882}, Fugue~11 in F major ---
+    \texttt{1/16;0;+1+1} --- 38 direct\,/\,38 inverted\,/\,\textbf{72} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image65}
+  \caption{\bwv{873}, Fugue~4 in C$\sharp$ minor ---
+    \texttt{1/16;1;+1+1+1} --- 19 direct\,/\,45 inverted\,/\,\textbf{64} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image66}
+  \caption{\bwv{873}, Fugue~4 in C$\sharp$ minor ---
+    \texttt{1/16;0;-1+1-2+3} --- 41 direct\,/\,7 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image67}
+  \caption{\bwv{885}, Fugue~14 in F$\sharp$ minor ---
+    \texttt{1/16;0;-1-1+2} --- 37 direct\,/\,\textbf{18} inverted\,/\,\textbf{54} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image68}
+  \caption{\bwv{877}, Fugue~8 in D$\sharp$ minor ---
+    \texttt{1/8;0;+1+1} --- 28 direct\,/\,23 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image69}
+  \caption{\bwv{887}, Fugue~18 in G$\sharp$ minor ---
+    \texttt{1/8;0;+1+1-1} --- 14 direct\,/\,\textbf{36} inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\subsection*{Inventions}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image70}
+  \caption{\bwv{774}, Invention~3 in D major ---
+    \texttt{1/16;3;-1-1} --- 38 direct\,/\,11 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image71}
+  \caption{\bwv{780}, Invention~9 in F minor ---
+    \texttt{1/16;1;+1+1+1} --- 14 direct\,/\,\textbf{36} inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image72}
+  \caption{\bwv{782}, Invention~11 in G minor ---
+    \texttt{1/16;1;+1+1+1} --- 19 direct\,/\,31 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\subsection*{Violin Partitas and Sonatas}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image73}
+  \caption{\bwv{1002}, Partita~1, mvt.\,8 (Double) ---
+    \texttt{1/8;0;-1-1} --- 31 direct\,/\,23 inverted\,/\,\textbf{54} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image74}
+  \caption{\bwv{1002}, Partita~1, mvt.\,4 (Double) ---
+    \texttt{1/16;2;-1-1-1-1} --- 28 direct\,/\,20 inverted\,/\,\textbf{48} total.}
+\end{figure}
+
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{image75}
+  \caption{\bwv{1003}, Sonata~2, mvt.\,4 (Fuga) ---
+    \texttt{1/16;2;-1-1} --- \textbf{48} occurrences.}
+\end{figure}
+
+
+% -----------------------------------------------------------------------
+\section*{Author Note}
+
+
+Alexander Vynograd, independent researcher.
+
+
+\noindent Correspondence concerning this article should be addressed to
+Alexander Vynograd.  Email:
+\href{mailto:vin.domestic@gmail.com}{vin.domestic@gmail.com}
+
+
+\noindent The analysis tool and corpus are available at
+\url{https://github.com/vindomestic-oss/m_a}.
+
+
+\end{document}
+
