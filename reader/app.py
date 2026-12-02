@@ -925,6 +925,9 @@ def _beethoven_cycle(stem: str) -> str | None:
 
 
 def _cycle_from_rel(rel: str, composer: str) -> str | None:
+    if composer == 'Examples':
+        _p = rel.replace('\\', '/').split('/')
+        return _p[1] if len(_p) > 2 else 'Examples'
     if composer == 'Bach':
         return _bach_cycle(rel)
     parts = rel.replace('\\', '/').split('/')
@@ -954,6 +957,8 @@ def _cycle_from_rel(rel: str, composer: str) -> str | None:
 
 def _composer_from_rel(rel: str) -> str:
     parts = rel.replace('\\', '/').split('/')
+    if parts[0] == 'Examples':
+        return 'Examples'
     if parts[0] == 'music21' and len(parts) > 1:
         return _COMPOSER_MAP.get(parts[1].lower(), parts[1].capitalize())
     # kern/ files — check for non-Bach composers by path segment
@@ -1558,6 +1563,43 @@ def find_musedata_mxl_files():
         return []
     return [(f'musicxml/musedata/{f}', os.path.join(d, f))
             for f in sorted(os.listdir(d)) if f.lower().endswith(('.mxl', '.xml'))]
+
+
+EXAMPLES_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'Examples')
+_examples_info_cache = {'mtime': None, 'data': {}}
+
+
+def find_examples_files():
+    """[(rel, full), ...] for Examples/<group>/<file> (.xml/.mxl/.krn), sorted by group and file name.
+    The folder holds short excerpts that illustrate the counting/search rules (see Examples/examples.json)."""
+    if not os.path.isdir(EXAMPLES_DIR):
+        return []
+    out = []
+    for group in sorted(os.listdir(EXAMPLES_DIR)):
+        gdir = os.path.join(EXAMPLES_DIR, group)
+        if not os.path.isdir(gdir):
+            continue
+        for f in sorted(os.listdir(gdir)):
+            if f.lower().endswith(('.xml', '.musicxml', '.mxl', '.krn')):
+                out.append((f'Examples/{group}/{f}', os.path.join(gdir, f)))
+    return out
+
+
+def _example_info(path: str):
+    """Entry of Examples/examples.json for an example file (title, rule, query, expect, ...), else None."""
+    try:
+        norm = os.path.normcase(os.path.abspath(path))
+        if not norm.startswith(os.path.normcase(os.path.abspath(EXAMPLES_DIR)) + os.sep):
+            return None
+        jp = os.path.join(EXAMPLES_DIR, 'examples.json')
+        mt = os.path.getmtime(jp)
+        if _examples_info_cache['mtime'] != mt:
+            with open(jp, encoding='utf-8') as f:
+                _examples_info_cache['data'] = {e['file']: e for e in json.load(f)}
+            _examples_info_cache['mtime'] = mt
+        return _examples_info_cache['data'].get(os.path.basename(path))
+    except Exception:
+        return None
 
 
 def find_imslp_files():
@@ -4125,6 +4167,9 @@ def render_score(path: str, version: str = "1", transpose_semitones: int = 0) ->
                    "b_occs": m.get("b_occs", []),
                    "b_inv": m.get("b_inv", []),
                    "b_oq": m.get("b_oq", []),
+                   "f_occs": m.get("f_occs", []),
+                   "f_inv": m.get("f_inv", []),
+                   "f_oq": m.get("f_oq", []),
                    "transforms": m.get("transforms", []),
                    "queryStr": m.get("queryStr", ""),
                    "profile": m.get("profile", []),
@@ -4222,7 +4267,22 @@ def render_score(path: str, version: str = "1", transpose_semitones: int = 0) ->
     tsd_gen8_nids_json = json.dumps(_tsd_gen8_nids)
 
     # ── legend panel (always shown — contains search input + table) ───────────
-    legend_html = (
+    _ex = _example_info(path)
+    example_html = ''
+    if _ex:
+        import html as _html
+        example_html = (
+            '<div id="example-caption" style="font:13px sans-serif;margin-bottom:10px;padding:8px 14px;'
+            'background:#fff8dc;border:1px solid #e6c84c;border-radius:5px">'
+            f'<b>{_html.escape(_ex.get("title", ""))}</b> &mdash; {_html.escape(_ex.get("caption", ""))}'
+            + (f'<div style="margin-top:4px;font:12px monospace;color:#555">запрос: '
+               f'{_html.escape("  |  ".join(_ex.get("queries") or [_ex.get("query", "")]))}'
+               + (f' &nbsp; ожидается: {_html.escape(str(_ex.get("expect", "")))}' if _ex.get("expect") else '')
+               + '</div>' if (_ex.get("query") or _ex.get("queries")) else '')
+            + '</div>')
+    _qs = (_ex.get("queries") or ([_ex["query"]] if _ex.get("query") else [])) if _ex else []
+    example_query_json = json.dumps(_qs)
+    legend_html = example_html + (
         f'<div style="font:12px sans-serif;color:#333;margin-bottom:12px;'
         f'padding:8px 14px 10px;background:#fafafa;border:1px solid #ddd;border-radius:5px">'
         f'<div style="font-weight:bold;font-size:13px;margin-bottom:6px">&#127925; Мотивы '
@@ -4604,9 +4664,17 @@ function filteredByInv(data,filter){{
     data.b_occs.forEach(function(occ,i){{
       if(base==='all'||data.b_inv[i]===wantInv)ent.push({{occ:occ,oq:data.b_oq[i],old:-1}});
     }});
-    // merge regular + bounded in score (onset) order so numbering follows the music
-    ent.sort(function(a,b){{return a.oq-b.oq;}});
   }}
+  // folded twins: the other form sounding at the same onset as a kept occurrence (counted in the
+  // direct / inverted counter, but not in the union) get their own box under the form filters
+  var nFold=0;
+  if(base!=='all'&&data.f_occs){{
+    data.f_occs.forEach(function(occ,i){{
+      if(data.f_inv[i]===wantInv){{ent.push({{occ:occ,oq:data.f_oq[i],old:-1}});nFold++;}}
+    }});
+  }}
+  // merge regular + bounded + folded in score (onset) order so numbering follows the music
+  if((isB&&data.b_occs)||nFold)ent.sort(function(a,b){{return a.oq-b.oq;}});
   ent.forEach(function(e){{
     if(e.old>=0)oldToNew[e.old]=occs.length;
     occs.push(e.occ);
@@ -5178,6 +5246,19 @@ window.toggleTSDGen8=function(){{
   if(_tsdGen8Visible){{var sp=document.getElementById('score-pages');if(sp)sp.scrollIntoView({{behavior:'smooth'}});}}
 }};
 
+// Examples folder: put the prepared query into the search field and run it
+(function(){{
+  var qs={example_query_json};
+  if(!qs.length)return;
+  function go(i){{
+    var inp=document.getElementById('motif-search-input');
+    if(!inp||i>=qs.length)return;
+    inp.value=qs[i];window.searchMotif();
+    setTimeout(function(){{go(i+1);}},800);       // the last query stays active
+  }}
+  if(document.readyState==='complete')setTimeout(function(){{go(0);}},50);
+  else window.addEventListener('load',function(){{setTimeout(function(){{go(0);}},50);}});
+}})();
 }})();
 </script>"""
 
@@ -5328,7 +5409,7 @@ class FileBrowser(tk.Tk):
         self.resizable(True, True)
         self.configure(bg="#1e1e2e")
 
-        self._files        = find_generated_files() + find_lilypond_files() + find_kern_files(KERN_DIR) + find_tobis_files() + find_musedata_mxl_files()
+        self._files        = find_examples_files() + find_generated_files() + find_lilypond_files() + find_kern_files(KERN_DIR) + find_tobis_files() + find_musedata_mxl_files()
         self._current_path = None
 
         self._build_ui()
@@ -5438,6 +5519,8 @@ class FileBrowser(tk.Tk):
         def _group_sort_key(key):
             import re as _re
             composer, cycle = key
+            if composer == 'Examples':
+                return (-1, 0, 0, '', cycle or '')        # first place of the menu
             if composer == 'Bach':
                 mc = _re.match(r'Cantata BWV (\d+)$', cycle or '')
                 if mc:

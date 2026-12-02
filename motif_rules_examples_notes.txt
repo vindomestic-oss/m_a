@@ -86,13 +86,16 @@ NOTATION
     c d e f g | d c b a g | a b c d  ->  +1+1+1+1;inv: cdefg, dcbag and gabcd (g shared by the 2nd
     and the 3rd).
 
-3.3 [run]  abc abc | jih jih    ->  +1+1 : 2   (direct 2, inverted 0)
-    The mirror voice sits at exactly the same onsets as the direct one -> the same
-    positions -> counted once, shown as direct. In the current code the "both"
-    counter (n_both) is therefore always 0: the documented n_both (CLAUDE.md,
-    motif_counting_rules.md section 4) is not produced by _find_motifs any more,
-    because the second form at an already occupied onset is dropped.
-    (Open decision: keep as is, or remove n_both from docs/UI.)
+3.3 [run]  abc abc | jih jih    ->  +1+1 : 2   (direct 0, inverted 0, BOTH 2)
+    [run]  abc abc | jih            ->  +1+1 : 2   (direct only 1, both 1)
+    The mirror voice sits at exactly the same onsets as the direct one -> the same positions: the
+    UNION counts each onset once (shown as the direct occurrence, the inverted twin gets no box),
+    but both separate counters include it: x(direct) = direct only + both, inverted = inverted only +
+    both, union = direct only + inverted only + both. The folded twin keeps its own box under the form filters of the page
+    (click the direct / inverted number): x45 draws 45 boxes, inverted 72 boxes, union 110. Restored 2026-12-02: since 2026-04-10
+    (commit a838f73) the folded twin was dropped and n_both was always 0, which made the inverted
+    counter too small (contrapunctusV (1/2)1/8;1;+1+1;inv: 65 instead of 72).
+    Test: tests/test_synthetic.py (interval-letter version of the example).
 
 
 === 4. WHICH PATTERNS GET INTO THE DICTIONARY ================================

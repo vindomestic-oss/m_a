@@ -854,6 +854,8 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
     # Step 3: merge inversions — same interleaved greedy+dedup, joint over direct+inverted.
     # Prefer direct over inverted at the same onset (sort is_inv=False before True).
     absorbed = set()
+    pat_both = {}      # (body, phase) -> onsets where the direct AND the inverted form sound together
+    pat_folded = {}    # (body, phase) -> [(nids, is_inv, onset_q)] the folded twins (drawn for the form filters)
     for key in list(pat_occs.keys()):
         body, phase = key
         if key in absorbed:
@@ -887,6 +889,9 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
             # on the last note of an inverted one (the turning note of a V or A shape is shared).
             last_end_v = {}
             seen_oq = set()
+            kept_form = {}
+            both_oqs = set()
+            folded = {}
             merged = []
             for onset_q, start, vi, nids, dp0_first, is_inv in all_cands:
                 tk = (vi, is_inv)
@@ -894,11 +899,17 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
                     continue
                 if onset_q in seen_oq:
                     last_end_v[tk] = start + ln + 1
+                    if kept_form[onset_q] != is_inv:
+                        both_oqs.add(onset_q)   # folded into the kept occurrence, but counts for its own form too
+                        folded.setdefault(onset_q, (nids, is_inv, onset_q))
                     continue
                 merged.append((nids, dp0_first, is_inv, onset_q))
                 seen_oq.add(onset_q)
+                kept_form[onset_q] = is_inv
                 last_end_v[tk] = start + ln + 1
             pat_occs[result_key] = merged
+            pat_both[result_key] = both_oqs
+            pat_folded[result_key] = [folded[oq] for oq in sorted(folded)]
 
     # Normalize non-merged entries to 4-tuples
     for key in pat_occs:
@@ -1074,8 +1085,9 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
         )
         if not dominated:
             # compute three onset groups: direct-only, inv-only, coinciding
-            direct_oqs = {oq for _n, _d, inv, oq in occs if not inv}
-            inv_oqs    = {oq for _n, _d, inv, oq in occs if inv}
+            both_oqs   = pat_both.get((body, phase), set())
+            direct_oqs = {oq for _n, _d, inv, oq in occs if not inv} | both_oqs
+            inv_oqs    = {oq for _n, _d, inv, oq in occs if inv} | both_oqs
             n_direct_only = len(direct_oqs - inv_oqs)
             n_inv_only    = len(inv_oqs - direct_oqs)
             n_both        = len(direct_oqs & inv_oqs)
@@ -1094,6 +1106,7 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
                         'transposition': dp - ref_pitch,
                         'inversion':     inv,
                         'onset_q':       oq,
+                        'both':          oq in both_oqs,
                     })
                     seen_oq.add(oq)
             selected.append({
@@ -1104,6 +1117,7 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
                 'n_direct_only':  n_direct_only,
                 'n_inv_only':     n_inv_only,
                 'n_both':         n_both,
+                'folded':         pat_folded.get((body, phase), []),
             })
             selected_bodies.append(body)
 
@@ -1155,20 +1169,25 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
                         all_cands.append((round(onset * 16), start, vi, nids, dp0_first, True))
             all_cands.sort(key=lambda x: (x[0], x[5], x[2]))
             last_end_v = {}; seen_oq = set(); merged = []
+            kept_form = {}; both_oqs = set(); folded = {}
             for onset_q, start, vi, nids, dp0_first, is_inv in all_cands:
                 tk = (vi, is_inv)
                 if start < last_end_v.get(tk, -1):
                     continue
                 if onset_q in seen_oq:
                     last_end_v[tk] = start + ln + 1
+                    if kept_form[onset_q] != is_inv:
+                        both_oqs.add(onset_q)
+                        folded.setdefault(onset_q, (nids, is_inv, onset_q))
                     continue
                 merged.append((nids, dp0_first, is_inv, onset_q))
                 seen_oq.add(onset_q)
+                kept_form[onset_q] = is_inv
                 last_end_v[tk] = start + ln + 1
             if not merged:
                 continue
-            direct_oqs = {oq for _n, _d, inv, oq in merged if not inv}
-            inv_oqs    = {oq for _n, _d, inv, oq in merged if inv}
+            direct_oqs = {oq for _n, _d, inv, oq in merged if not inv} | both_oqs
+            inv_oqs    = {oq for _n, _d, inv, oq in merged if inv} | both_oqs
             m['n_direct_only'] = len(direct_oqs - inv_oqs)
             m['n_inv_only']    = len(inv_oqs - direct_oqs)
             m['n_both']        = len(direct_oqs & inv_oqs)
@@ -1180,10 +1199,12 @@ def _find_motifs(all_seqs, min_len=2, min_count=2, max_motifs=50, max_pat_len=No
             for nids, dp, inv, oq in occs_sorted:
                 if oq not in seen_oq:
                     dedup_occs.append(nids)
-                    transforms.append({'transposition': dp - ref_pitch, 'inversion': inv, 'onset_q': oq})
+                    transforms.append({'transposition': dp - ref_pitch, 'inversion': inv, 'onset_q': oq,
+                                       'both': oq in both_oqs})
                     seen_oq.add(oq)
             m['occurrences'] = dedup_occs
             m['transforms']  = transforms
+            m['folded']      = [folded[oq] for oq in sorted(folded)]
 
     # Drop a sub-pattern S that is fully explained by a longer selected pattern L: every occurrence
     # of S lies inside an occurrence of L and every L contains S the same number of times k
@@ -2068,6 +2089,8 @@ def analyze_motifs(vtk, mei_str=None, beat_dur_q_override=None):
                     if _oq not in _pos_inv:
                         _pos_inv[_oq] = set()
                     _pos_inv[_oq].add(_inv)
+                    if _t.get('both'):
+                        _pos_inv[_oq] |= {False, True}   # the other form sounds at the same onset
                 _nd_r = sum(1 for _f in _pos_inv.values() if _f == {False})
                 _ni_r = sum(1 for _f in _pos_inv.values() if _f == {True})
                 _nb_r = sum(1 for _f in _pos_inv.values() if len(_f) == 2)
@@ -2140,6 +2163,9 @@ def analyze_motifs(vtk, mei_str=None, beat_dur_q_override=None):
                                      + _pattern_to_query(m['pattern'], phase) + (';inv' if (_ni + _nb) > 0 else ''),
                 'profile':           profile,
                 'repeat_pairs':      repeat_pairs,
+                'f_occs':            [list(f[0]) for f in m.get('folded', []) if not any(x.endswith('__p2') for x in f[0])],
+                'f_inv':             [bool(f[1]) for f in m.get('folded', []) if not any(x.endswith('__p2') for x in f[0])],
+                'f_oq':              [f[2] for f in m.get('folded', []) if not any(x.endswith('__p2') for x in f[0])],
                 'is_volta':          _is_spl_rpt,
                 'mdl':               _mdl_score(_disp, L_pat, transforms_out),
             })

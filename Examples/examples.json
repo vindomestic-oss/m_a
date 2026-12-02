@@ -1,0 +1,380 @@
+[
+ {
+  "group": "01_Occurrences",
+  "title": "Вхождения не делят ноту",
+  "caption": "В восходящей гамме мотив +1+1 (три ноты) находится подряд без перекрытия; вхождение, которое делило бы ноту с предыдущим, не считается.",
+  "file": "ex01_no_shared_note.xml",
+  "query": "(1/4)1/16;0;+1+1",
+  "source": "lilypond/musicxml/bwv_1005_4.xml bars 2-3",
+  "check": {
+   "search_count": 3,
+   "search_bars": [
+    1,
+    2
+   ],
+   "dictionary_rows": 3
+  },
+  "expect": "найдено 3"
+ },
+ {
+  "group": "01_Occurrences",
+  "title": "Общая поворотная нота прямой формы и инверсии",
+  "caption": "Нисходящий ход (инверсия) кончается на ноте, с которой начинается восходящий (прямая форма): эта нота принадлежит обоим движениям, оба вхождения считаются.",
+  "file": "ex02_turning_note.xml",
+  "query": "(1/4)1/16;0;+1+1+1+1;inv",
+  "source": "lilypond/musicxml/bwv_1005_4.xml bars 1-3",
+  "check": {
+   "search_count": 5,
+   "search_bars": [
+    1,
+    2,
+    3
+   ],
+   "dictionary_rows": 5
+  },
+  "expect": "найдено 5"
+ },
+ {
+  "group": "01_Occurrences",
+  "title": "Пауза разрывает паттерн",
+  "caption": "Нота длиной в половинку, восьмая пауза, затем спуск -1-1. Паттерн +4-1-1 («длинная нота, пауза, спуск») через паузу не находится (M_1: 0), а сам спуск -1-1 после паузы находится (M_2, рамки).",
+  "file": "ex03_rest_breaks_pattern.xml",
+  "query": "",
+  "queries": [
+   "(1/2)1/2,1/8,1/8;0;+4-1-1",
+   "(1/2)1/8;1;-1-1"
+  ],
+  "source": "lilypond/musicxml/contrapunctusV.xml bars 23-25",
+  "check": {
+   "search_counts": {
+    "(1/2)1/2,1/8,1/8;0;+4-1-1": 0,
+    "(1/2)1/8;1;-1-1": 5
+   },
+   "search_count": 5,
+   "search_bars": [
+    1,
+    2,
+    3
+   ],
+   "dictionary_rows": 5
+  },
+  "expect": "(1/2)1/2,1/8,1/8;0;+4-1-1 → 0; (1/2)1/8;1;-1-1 → 5"
+ },
+ {
+  "group": "02_Phase",
+  "title": "Один рисунок на разных долях = разные мотивы",
+  "caption": "Гаммы +1+1 (шестнадцатые в 3/8) начинаются на разных шестнадцатых доли. Фаза 0 в запросе: смените 0 на 1…5 и увидите другие вхождения.",
+  "file": "ex04_phase_of_a_scale.xml",
+  "query": "(3/8)1/16;0;+1+1;inv",
+  "source": "lilypond/musicxml/bwv_988_v03.xml bars 3-5",
+  "check": {
+   "search_count": 3,
+   "search_bars": [
+    1,
+    2,
+    3
+   ],
+   "dictionary_rows": 20
+  },
+  "expect": "найдено 3"
+ },
+ {
+  "group": "03_Voices",
+  "title": "Один момент в нескольких голосах считается один раз",
+  "caption": "В последней половине такта фигура -1-1 звучит сразу в четырёх голосах: в счёт и в рамки идёт одно вхождение на момент.",
+  "file": "ex05_same_onset_in_voices.xml",
+  "query": "(1/2)1/8;1;-1-1;inv",
+  "source": "lilypond/musicxml/contrapunctusV.xml bars 88-89",
+  "check": {
+   "search_count": 3,
+   "search_bars": [
+    1,
+    2
+   ],
+   "dictionary_rows": 2
+  },
+  "expect": "найдено 3"
+ },
+ {
+  "group": "03_Voices",
+  "title": "Прямая форма и инверсия звучат вместе",
+  "caption": "Где на одном моменте рядом звучат прямая форма и инверсия, итог считает момент один раз, а счётчики прямых (×) и инверсий (⇅) учитывают его оба. Кликните ×, ⇅, ⊕ в строке словаря.",
+  "file": "ex06_direct_and_inverted_together.xml",
+  "query": "(1/2)1/8;1;-1-1;inv",
+  "source": "lilypond/musicxml/contrapunctusV.xml bars 84-89",
+  "check": {
+   "search_count": 6,
+   "search_bars": [
+    1,
+    3,
+    4,
+    5,
+    6
+   ],
+   "row": "(1/2)1/8;1;-1-1;inv",
+   "row_counts": [
+    3,
+    0,
+    3,
+    6
+   ],
+   "dictionary_rows": 10
+  },
+  "expect": "найдено 6; ×6  ⇅3  ⊕6"
+ },
+ {
+  "group": "04_Dictionary",
+  "title": "Мотив -1-1-1 остаётся в словаре, хотя часто он хвост другой фигуры",
+  "caption": "Часть вхождений -1-1-1 (синяя подпись) стоит сразу после шага вверх: это хвост фигуры +1-1-1, то есть её копия, сдвинутая на ноту. Но есть и вхождения сами по себе (красная подпись): раз не все вхождения сдвинутые копии, словарь не отбрасывает мотив.",
+  "file": "ex08_shifted_copy_kept.xml",
+  "query": "(1/4)1/16;0;-1-1-1;inv",
+  "source": "musicxml/musedata/organ-sonata-n4-in-e-minor-bwv-528-i-adagio-vivace.mxl bars 1-12",
+  "check": {
+   "search_count": 7,
+   "search_bars": [
+    2,
+    3,
+    5,
+    9,
+    11,
+    12
+   ],
+   "row": "(1/4)1/16;0;-1-1-1;inv",
+   "row_counts": [
+    6,
+    1,
+    0,
+    7
+   ],
+   "dictionary_rows": 23
+  },
+  "expect": "найдено 7; ×6  ⇅1  ⊕7"
+ },
+ {
+  "group": "04_Dictionary",
+  "title": "Короткий мотив внутри длинного не показывается",
+  "caption": "Короткий мотив -1+1+1-1-1 (M_1) встречается дважды, и оба раза за ним идёт ещё шаг +1: это длинный мотив -1+1+1-1-1+1 (M_2) с теми же двумя вхождениями. В словаре стоит только длинный, короткий скрыт как его начало (все его вхождения лежат внутри длинных).",
+  "file": "ex09_subpattern_dominance.xml",
+  "query": "",
+  "queries": [
+   "(1/4)1/16;1;-1+1+1-1-1",
+   "(1/4)1/16;1;-1+1+1-1-1+1"
+  ],
+  "source": "lilypond/musicxml/bwv_1005_4.xml bars 5-8",
+  "check": {
+   "search_counts": {
+    "(1/4)1/16;1;-1+1+1-1-1": 2,
+    "(1/4)1/16;1;-1+1+1-1-1+1": 2
+   },
+   "search_count": 2,
+   "search_bars": [
+    1,
+    3
+   ],
+   "rows": {
+    "(1/4)1/16;1;-1+1+1-1-1": null,
+    "(1/4)1/16;1;-1+1+1-1-1+1": [
+     2,
+     0,
+     0,
+     2
+    ]
+   },
+   "dictionary_rows": 6
+  },
+  "expect": "(1/4)1/16;1;-1+1+1-1-1 → 2; (1/4)1/16;1;-1+1+1-1-1+1 → 2; (1/4)1/16;1;-1+1+1-1-1 нет в словаре; (1/4)1/16;1;-1+1+1-1-1+1 в словаре 2"
+ },
+ {
+  "group": "05_Ties",
+  "title": "Начало на хвосте залигованной ноты (скобка)",
+  "caption": "«(» перед интервалами добавляет вхождения, начинающиеся на хвосте лиги из предыдущей доли (числа в скобках словаря).",
+  "file": "ex10_tie_tail_starts.xml",
+  "query": "(3/8)1/16;0;(+1+1;inv",
+  "source": "lilypond/musicxml/bwv_988_v03.xml bars 1-3",
+  "check": {
+   "search_count": 5,
+   "search_bars": [
+    1,
+    2,
+    3
+   ],
+   "ties": [
+    7,
+    0
+   ],
+   "dictionary_rows": 12
+  },
+  "expect": "найдено 5; лиг 7, незакрытых 0"
+ },
+ {
+  "group": "05_Ties",
+  "title": "Лига после знака альтерации",
+  "caption": "B♭5 в конце такта соединена лигой с B♭5 в начале следующего (вторая нота без знака в нотах: лига рисуется благодаря скрытому знаку).",
+  "file": "ex11_tie_after_accidental.xml",
+  "query": "",
+  "source": "lilypond/musicxml/bwv529_1.xml bars 33-35",
+  "check": {
+   "ties": [
+    2,
+    0
+   ],
+   "dictionary_rows": 5
+  },
+  "expect": "лиг 2, незакрытых 0"
+ },
+ {
+  "group": "05_Ties",
+  "title": "Лига сохраняется при транспонировании",
+  "caption": "Введите в поле T: +2 (и Enter): лига D5 через такт остаётся короткой, а не растягивается на несколько тактов.",
+  "file": "ex12_tie_survives_transposition.xml",
+  "query": "",
+  "source": "musicxml/musedata/organ-sonata-n6-in-g-major-bwv-530-iii-allegro.mxl bars 10-12",
+  "check": {
+   "ties": [
+    5,
+    0
+   ],
+   "dictionary_rows": 13
+  },
+  "expect": "лиг 5, незакрытых 0"
+ },
+ {
+  "group": "06_Repeats",
+  "title": "Первое и второе окончание (такты 4 и 5)",
+  "caption": "Партитура с вольтами: после повтора идёт 1-е окончание, затем 2-е. Мотивы считаются на развёрнутой последовательности.",
+  "file": "ex13_volta_1067_7.xml",
+  "query": "(1/8)1/32;0;-1-1;inv",
+  "source": "lilypond/musicxml/musedata_orch_BWV_1067_7.xml positions 1-5",
+  "check": {
+   "search_count": 10,
+   "search_bars": [
+    2,
+    3
+   ],
+   "row": "(1/8)1/32;0;-1-1;inv",
+   "row_counts": [
+    3,
+    2,
+    0,
+    10
+   ],
+   "dictionary_rows": 7
+  },
+  "expect": "найдено 10; ×3  ⇅2  ⊕10"
+ },
+ {
+  "group": "06_Repeats",
+  "title": "Вольты: 1-е окончание в двух тактах, 2-е в одном",
+  "caption": "Первое окончание охватывает такты 8-9, второе такт 10; затем начало второй части.",
+  "file": "ex14_volta_1066_10.xml",
+  "query": "(3/4)1/8;2;+1+1;inv",
+  "source": "lilypond/musicxml/musedata_orch_BWV_1066_10.xml positions 3-12",
+  "check": {
+   "search_count": 10,
+   "search_bars": [
+    1,
+    3,
+    4,
+    6,
+    7,
+    8
+   ],
+   "row": "(3/4)1/8;2;+1+1;inv",
+   "row_counts": [
+    1,
+    4,
+    0,
+    10
+   ],
+   "dictionary_rows": 20
+  },
+  "expect": "найдено 10; ×1  ⇅4  ⊕10"
+ },
+ {
+  "group": "07_Score",
+  "title": "Затакт это такт 0",
+  "caption": "Первая неполная доля это затакт под номером 0, первый полный такт имеет номер 1.",
+  "file": "ex15_pickup_is_bar_zero.xml",
+  "query": "",
+  "source": "musicxml/musedata/flute-sonata-bwv-1035-3-siciliano.mxl bars 0-3",
+  "check": {
+   "dictionary_rows": 1
+  },
+  "expect": ""
+ },
+ {
+  "group": "07_Score",
+  "title": "Номера тактов с буквой (5a)",
+  "caption": "Такт 5 разрезан на 5 и 5a: оба показываются как один такт, счёт тактов не сбивается.",
+  "file": "ex16_bar_label_5a.xml",
+  "query": "",
+  "source": "music21_corpus/bach/motets/bwv226.2.mxl positions 5-8",
+  "check": {
+   "dictionary_rows": 10
+  },
+  "expect": ""
+ },
+ {
+  "group": "08_Search",
+  "title": "Альтернативные шаги: -1-1-1|+1",
+  "caption": "Последний шаг может быть вниз или вверх на секунду. M_1: чистый спуск -1-1-1, M_2: -1-1+1, M_3: -1-1-1|+1 находит оба вида сразу (их сумма). В нотах: красным спуск, синим вхождение, которое нашлось только благодаря альтернативе +1.",
+  "file": "ex17_alternative_steps.xml",
+  "query": "",
+  "queries": [
+   "(1/4)1/16;1;-1-1-1",
+   "(1/4)1/16;1;-1-1+1",
+   "(1/4)1/16;1;-1-1-1|+1"
+  ],
+  "source": "lilypond/musicxml/bwv_1005_4.xml bars 15-16",
+  "check": {
+   "search_counts": {
+    "(1/4)1/16;1;-1-1-1": 1,
+    "(1/4)1/16;1;-1-1+1": 1,
+    "(1/4)1/16;1;-1-1-1|+1": 2
+   },
+   "search_count": 2,
+   "search_bars": [
+    1,
+    2
+   ],
+   "dictionary_rows": 5
+  },
+  "expect": "(1/4)1/16;1;-1-1-1 → 1; (1/4)1/16;1;-1-1+1 → 1; (1/4)1/16;1;-1-1-1|+1 → 2"
+ },
+ {
+  "group": "08_Search",
+  "title": "Поиск по контуру",
+  "caption": "Контур: только направление шагов (+ вверх, - вниз, = повтор), без размера интервала.",
+  "file": "ex18_contour_search.xml",
+  "query": "(1/4)1/16;0;+++",
+  "source": "lilypond/musicxml/bwv_1005_4.xml bars 1-3",
+  "check": {
+   "search_count": 4,
+   "search_bars": [
+    1,
+    2,
+    3
+   ],
+   "dictionary_rows": 5
+  },
+  "expect": "найдено 4"
+ },
+ {
+  "group": "08_Search",
+  "title": "Модификатор ;inv",
+  "caption": "Без «;inv» находятся только нисходящие -1-1-1; с «;inv» добавляются восходящие +1+1+1 (зеркальная форма).",
+  "file": "ex19_inversion_modifier.xml",
+  "query": "(1/4)1/16;1;-1-1-1;inv",
+  "source": "lilypond/musicxml/bwv_1005_4.xml bars 1-3",
+  "check": {
+   "search_count": 5,
+   "search_bars": [
+    1,
+    2,
+    3
+   ],
+   "dictionary_rows": 5
+  },
+  "expect": "найдено 5"
+ }
+]
