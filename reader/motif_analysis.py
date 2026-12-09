@@ -526,6 +526,22 @@ def _voice_notes_from_mei(mei_str, tie_tails_out=None, auto_cell=False, info_out
                             _last_j = j
                         else:
                             break
+                    if extra_dur > 0 and _last_j is not None:
+                        # verovio may emit one <tie> over a chain a~b~c (b skipped): absorb the
+                        # same-pitch notes that exactly fill the gap between head and tail
+                        _end = note[5] + note[3]
+                        _tail = notes[_last_j]
+                        _mid = []
+                        for k in range(i + 1, _last_j):
+                            m = notes[k]
+                            if (k not in to_remove and m[1:3] == note[1:3] and m[4] == note[4]
+                                    and abs(m[5] - _end) < 1e-6 and m[5] + m[3] <= _tail[5] + 1e-6):
+                                _mid.append(k)
+                                _end = m[5] + m[3]
+                        if _mid and abs(_end - _tail[5]) < 1e-6:
+                            for k in _mid:
+                                extra_dur += notes[k][3]
+                                to_remove.add(k)
                     if extra_dur > 0:
                         if tie_tails_out is not None and _last_j is not None:
                             tie_tails_out.setdefault(key, {})[nid] = (
@@ -1811,7 +1827,16 @@ def _split_tail_voices(seq_voices, tails, beat_dur_q, pickup_dur_q):
             continue
         split = []
         tail_idx = []
+        pending = []          # (t_on, tail note): inserted in onset order (a tie may skip over other notes)
+
+        def _flush(limit):
+            while pending and pending[0][0] < limit - 1e-9:
+                _t_on, _tn = pending.pop(0)
+                tail_idx.append(len(split))
+                split.append(_tn)
+
         for n in notes:
+            _flush(n[5])
             base = n[0][:-4] if n[0].endswith('__p2') else n[0]
             suf  = n[0][len(base):]
             ent  = tmap.get(base)
@@ -1826,8 +1851,9 @@ def _split_tail_voices(seq_voices, tails, beat_dur_q, pickup_dur_q):
                 split.append(n)
                 continue
             split.append((n[0], n[1], n[2], n[3] - tdur, n[4], n[5]))
-            tail_idx.append(len(split))
-            split.append((tnote[0] + suf, tnote[1], tnote[2], tdur, tnote[4], t_on))
+            pending.append((t_on, (tnote[0] + suf, tnote[1], tnote[2], tdur, tnote[4], t_on)))
+            pending.sort(key=lambda x: x[0])
+        _flush(float('inf'))
         if tail_idx:
             yield vk, split, tail_idx
 
