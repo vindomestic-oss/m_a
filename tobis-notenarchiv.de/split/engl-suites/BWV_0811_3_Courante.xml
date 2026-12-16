@@ -8127,15 +8127,8 @@
 				<stem>up</stem>
 				<staff>1</staff>
 			</note>
-			<note>
-				<rest />
-				<duration>240</duration>
-				<voice>1</voice>
-				<type>eighth</type>
-				<staff>1</staff>
-			</note>
 			<backup>
-				<duration>2640</duration>
+				<duration>2400</duration>
 			</backup>
 			<note print-object="no">
 				<rest />
@@ -8168,15 +8161,8 @@
 				<stem>down</stem>
 				<staff>1</staff>
 			</note>
-			<note>
-				<rest />
-				<duration>240</duration>
-				<voice>2</voice>
-				<type>eighth</type>
-				<staff>1</staff>
-			</note>
 			<backup>
-				<duration>2640</duration>
+				<duration>2400</duration>
 			</backup>
 			<note>
 				<pitch>
@@ -8201,15 +8187,8 @@
 				<stem>up</stem>
 				<staff>2</staff>
 			</note>
-			<note>
-				<rest />
-				<duration>240</duration>
-				<voice>5</voice>
-				<type>eighth</type>
-				<staff>2</staff>
-			</note>
 			<backup>
-				<duration>2640</duration>
+				<duration>2400</duration>
 			</backup>
 			<note print-object="no">
 				<rest />
@@ -8244,15 +8223,8 @@
 				<stem>down</stem>
 				<staff>2</staff>
 			</note>
-			<note>
-				<rest />
-				<duration>240</duration>
-				<voice>6</voice>
-				<type>eighth</type>
-				<staff>2</staff>
-			</note>
 			<backup>
-				<duration>2640</duration>
+				<duration>2400</duration>
 			</backup>
 			<note print-object="no">
 				<rest />
@@ -8279,13 +8251,10 @@
 				<type>half</type>
 				<staff>2</staff>
 			</note>
-			<note print-object="no">
-				<rest />
-				<duration>240</duration>
-				<voice>7</voice>
-				<type>eighth</type>
-				<staff>2</staff>
-			</note>
+			<barline location="right">
+				<bar-style>light-heavy</bar-style>
+				<repeat direction="backward" />
+			</barline>
 		</measure>
 		</part>
 </score-partwise>

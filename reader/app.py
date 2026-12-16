@@ -4681,6 +4681,20 @@ function filteredByInv(data,filter){{
   }});
   var rp=(data.repeat_pairs||[]).filter(function(p){{return p[0] in oldToNew&&p[1] in oldToNew;}})
     .map(function(p){{return[oldToNew[p[0]],oldToNew[p[1]],p[2]];}});
+  // folded twins have no pairs of their own: the same twin played in both passes of a repeat
+  // (same notes) is a pair too, so the label reads N(M) like for the regular occurrences
+  if(nFold&&(data.repeat_pairs||[]).length){{
+    var fk={{}};
+    ent.forEach(function(e,ni){{
+      if(e.old>=0)return;
+      var key=e.occ.join(',');
+      (fk[key]=fk[key]||[]).push(ni);
+    }});
+    Object.keys(fk).forEach(function(k){{
+      var l=fk[k];
+      for(var q=0;q+1<l.length;q+=2)rp.push([l[q],l[q+1],true]);
+    }});
+  }}
   return{{occs:occs,repeat_pairs:rp}};
 }}
 

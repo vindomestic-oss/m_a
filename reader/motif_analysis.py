@@ -2120,7 +2120,8 @@ def analyze_motifs(vtk, mei_str=None, beat_dur_q_override=None):
                 _nd_r = sum(1 for _f in _pos_inv.values() if _f == {False})
                 _ni_r = sum(1 for _f in _pos_inv.values() if _f == {True})
                 _nb_r = sum(1 for _f in _pos_inv.values() if len(_f) == 2)
-                if _is_volta_unfold:
+                if _is_volta_unfold and n_occ % 2 == 0:
+                    # same rule as _disp: all three counts are halved together, or none (odd total)
                     _nd = _nd_r // 2 if _nd_r % 2 == 0 else _nd_r
                     _ni = _ni_r // 2 if _ni_r % 2 == 0 else _ni_r
                     _nb = _nb_r // 2 if _nb_r % 2 == 0 else _nb_r
@@ -2189,9 +2190,9 @@ def analyze_motifs(vtk, mei_str=None, beat_dur_q_override=None):
                                      + _pattern_to_query(m['pattern'], phase) + (';inv' if (_ni + _nb) > 0 else ''),
                 'profile':           profile,
                 'repeat_pairs':      repeat_pairs,
-                'f_occs':            [list(f[0]) for f in m.get('folded', []) if not any(x.endswith('__p2') for x in f[0])],
-                'f_inv':             [bool(f[1]) for f in m.get('folded', []) if not any(x.endswith('__p2') for x in f[0])],
-                'f_oq':              [f[2] for f in m.get('folded', []) if not any(x.endswith('__p2') for x in f[0])],
+                'f_occs':            [[_strip_p2(x) for x in f[0]] for f in m.get('folded', [])],
+                'f_inv':             [bool(f[1]) for f in m.get('folded', [])],
+                'f_oq':              [f[2] for f in m.get('folded', [])],
                 'is_volta':          _is_spl_rpt,
                 'mdl':               _mdl_score(_disp, L_pat, transforms_out),
             })
