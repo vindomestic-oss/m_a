@@ -2184,7 +2184,7 @@ def analyze_motifs(vtk, mei_str=None, beat_dur_q_override=None):
                     _bd = sum(1 for f in _pi.values() if f == {False})
                     _bi = sum(1 for f in _pi.values() if f == {True})
                     _bb = sum(1 for f in _pi.values() if len(f) == 2)
-                    if _is_volta_unfold:
+                    if _is_volta_unfold and n_occ % 2 == 0:     # same decision as for the plain counts
                         _bd = _bd // 2 if _bd % 2 == 0 else _bd
                         _bi = _bi // 2 if _bi % 2 == 0 else _bi
                         _bb = _bb // 2 if _bb % 2 == 0 else _bb
