@@ -270,6 +270,11 @@ def _voice_notes_from_mei(mei_str, tie_tails_out=None, auto_cell=False, info_out
             dots = dots_override if dots_override is not None else int(n.get('dots', 0))
             actual_dur = _to_quarters(dur, dots) * scale
         accid   = n.get('accid') or n.get('accid.ges')
+        if not accid:       # MusicXML-sourced MEI: <note><accid accid="s" accid.ges="s"/></note>
+            for _ch in n:
+                if _ch.tag.split('}')[-1] == 'accid':
+                    accid = _ch.get('accid') or _ch.get('accid.ges')
+                    break
         return (nid, pname, int(oct_str), actual_dur,
                 _to_midi(pname, oct_str, accid), onset)
 
@@ -1585,7 +1590,15 @@ def _search_motif(query):
         beat_dur_q        = _state.get("beat_dur_q", 1.0)
         pickup_dur_q      = _state.get("pickup_dur_q", 0.0)
         search_rpt_info   = _state.get("search_rpt_info")
-        tail_seqs         = list(_state.get("tail_seqs", [])) if tied else []
+        tail_seqs         = _state.get("tail_seqs", []) if tied else []
+
+    # tie tails: a tie "crosses" a boundary of the query's own cell when the query gives a scale
+    # (e.g. "(3/16)"), else of the beat of the meter (as in the dictionary)
+    if tied and tail_seqs and explicit_scale_q is not None \
+            and abs(explicit_scale_q - beat_dur_q) > 1e-9 and getattr(tail_seqs, 'src', None):
+        _sv, _tl, _pk = tail_seqs.src
+        tail_seqs = _tail_seqs(_sv, _tl, explicit_scale_q, _pk)
+    tail_seqs = list(tail_seqs)
 
     # compute phase using the smallest note duration in the pattern as unit
     # rhythm_only: durs elements are (op, val) → s[1] = val
@@ -1858,10 +1871,18 @@ def _split_tail_voices(seq_voices, tails, beat_dur_q, pickup_dur_q):
             yield vk, split, tail_idx
 
 
+class TailSeqs(list):
+    """List of (voice_key, interval_seq_of_split_voice, tail_idx); .src = (seq_voices, tails, pickup_dur_q)
+    lets the search rebuild it for another cell length (explicit "(3/16)" scale of the query)."""
+    src = None
+
+
 def _tail_seqs(seq_voices, tails, beat_dur_q, pickup_dur_q):
     """[(voice_key, interval_seq_of_split_voice, tail_idx), ...] for the search endpoint ("(" marker)."""
-    return [(vk, _interval_seq(split, beat_dur_q, pickup_dur_q), tail_idx)
-            for vk, split, tail_idx in _split_tail_voices(seq_voices, tails, beat_dur_q, pickup_dur_q)]
+    res = TailSeqs((vk, _interval_seq(split, beat_dur_q, pickup_dur_q), tail_idx)
+                   for vk, split, tail_idx in _split_tail_voices(seq_voices, tails, beat_dur_q, pickup_dur_q))
+    res.src = (seq_voices, tails, pickup_dur_q)
+    return res
 
 
 def _tail_rank_index(seq_voices, tails, beat_dur_q, pickup_dur_q, max_len=64):
