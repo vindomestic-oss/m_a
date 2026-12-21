@@ -1634,10 +1634,10 @@ def _search_motif(query):
                 pos_in = (seq[i][4] - pickup_dur_q) % explicit_scale_q
                 raw_ph = pos_in / min_dur_q
                 rounded_ph = int(round(raw_ph))
-                if abs(raw_ph - rounded_ph) > 0.35 or rounded_ph >= n_pb:
-                    ph = n_pb  # sentinel — off-grid or at period boundary, never matches
+                if abs(raw_ph - rounded_ph) > 0.35:
+                    ph = n_pb  # sentinel — off-grid, never matches
                 else:
-                    ph = rounded_ph
+                    ph = rounded_ph % n_pb   # float noise just below the next cell start (0.4999..) is phase 0
                 _tgt_ph = (start_phase + 1) % n_pb if opt_first_dur is not None else start_phase
             elif min_dur_q is not None:
                 ph = _metric_phase(seq[i][4] - pickup_dur_q, min_dur_q, beat_dur_q)
@@ -1702,7 +1702,7 @@ def _search_motif(query):
                         _pos2  = (seq[i - 1][4] - pickup_dur_q) % explicit_scale_q
                         _rph2  = _pos2 / min_dur_q
                         _iph2  = int(round(_rph2))
-                        if abs(_rph2 - _iph2) <= 0.35 and _iph2 == start_phase % _n_pb2:
+                        if abs(_rph2 - _iph2) <= 0.35 and _iph2 % _n_pb2 == start_phase % _n_pb2:
                             _opt_nid = seq[i - 1][2]
                     else:
                         _opt_nid = seq[i - 1][2]
