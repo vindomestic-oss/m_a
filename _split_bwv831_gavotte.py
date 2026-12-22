@@ -21,12 +21,14 @@ BAR_RE = re.compile(r'\s*<barline[^>]*>.*?</barline>', re.S)
 
 
 def half_split(m, drop_dirs_first=False):
-    """one <measure> -> (first half, second half); second half is the pickup of the next section"""
+    """one <measure> -> (first half, second half); the second half starts at the half bar (CUT) and is a bar of its own.
+    Handles voices that start mid-bar (a <backup> to a position other than the bar start)."""
     head = re.match(r'<measure[^>]*>', m).group(0)
     inner = m[len(head):m.rindex('</measure>')]
     head = re.sub(r'\s+width="[^"]*"', '', head)
     toks = [(t.group(1), t.group(0)) for t in TOK.finditer(inner)]
-    pos, runs, cur = 0, [], []          # runs: lists of (half, xml, is_chord, dur) between <backup>s
+    pos = 0
+    runs, cur = [], []                  # runs: notes between <backup>s, each (onset, xml, is_chord, dur)
     others = [[], []]                   # attributes / directions by half
     for name, x in toks:
         if name == 'note':
@@ -34,39 +36,48 @@ def half_split(m, drop_dirs_first=False):
             chord = '<chord' in x
             d = int(re.search(r'<duration>(\d+)', x).group(1))
             if chord:
-                half = cur[-1][0]
+                on = cur[-1][0]
             else:
-                half = 0 if pos < CUT else 1
+                on = pos
                 assert pos + d <= CUT or pos >= CUT, ('note crosses the cut', x[:80])
-            cur.append((half, x, chord, 0 if chord else d))
+            cur.append((on, x, chord, 0 if chord else d))
             if not chord:
                 pos += d
-        elif name == 'backup':
+        elif name in ('backup', 'forward'):
             d = int(re.search(r'<duration>(\d+)', x).group(1))
-            runs.append(cur)
-            cur = []
-            pos -= d
-            assert pos == 0, 'backup does not return to the bar start'
+            if name == 'backup':
+                runs.append(cur)
+                cur = []
+                pos -= d
+            else:
+                pos += d
+                assert not cur or True
         elif name in ('attributes', 'direction'):
             others[0 if pos < CUT else 1].append(x)
         elif name in ('barline', 'print'):
-            pass                        # barlines are re-created below; system breaks are dropped
+            pass                        # barlines are re-created by the caller; system breaks are dropped
         else:
             raise AssertionError('unexpected element ' + name)
     runs.append(cur)
     out = []
     for h in (0, 1):
-        body = []
-        used = [[(hh, x, c, d) for hh, x, c, d in run if hh == h] for run in runs]
-        used = [r for r in used if r]
-        for k, run in enumerate(used):
-            body += [x for _h, x, _c, _d in run]
-            if k + 1 < len(used):
-                body.append('<backup><duration>%d</duration></backup>' % sum(d for _h, _x, _c, d in run))
+        lo, hi = (0, CUT) if h == 0 else (CUT, 10 ** 6)
+        body, cp = [], 0
+        for run in runs:
+            sel = [(on, x, c, d) for on, x, c, d in run if lo <= on < hi]
+            if not sel:
+                continue
+            rs = sel[0][0] - lo
+            if cp > rs:
+                body.append('<backup><duration>%d</duration></backup>' % (cp - rs))
+            elif cp < rs:
+                body.append('<forward><duration>%d</duration></forward>' % (rs - cp))
+            body += [x for _o, x, _c, _d in sel]
+            cp = rs + sum(d for _o, _x, _c, d in sel)
         dirs = [] if (h == 0 and drop_dirs_first) else others[h]
         pre = [x for x in dirs if x.startswith('<attributes')] + [x for x in dirs if x.startswith('<direction')]
         nl = '\n      '
-        out.append(head + nl + nl.join(pre + body) + ('\n    ' if True else '') + '</measure>')
+        out.append(head + nl + nl.join(pre + body) + '\n    </measure>')
     return out
 
 

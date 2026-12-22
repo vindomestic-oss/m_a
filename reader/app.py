@@ -2167,9 +2167,13 @@ def _renumber_measures_from_one(content: str) -> str:
     bt    = int(first_msr.findtext('.//beat-type') or 0)
     if divs > 0 and beats > 0 and bt > 0:
         full_bar = beats * (4.0 / bt) * divs
-        actual = sum(int(n.findtext('duration') or 0)
-                     for n in first_msr.iter('note')
-                     if n.find('chord') is None)
+        # the longest voice decides: summing all voices would make a two-voice pickup look like a full bar
+        _vsum: dict = {}
+        for n in first_msr.iter('note'):
+            if n.find('chord') is None:
+                _k = (n.findtext('voice') or '1', n.findtext('staff') or '1')
+                _vsum[_k] = _vsum.get(_k, 0) + int(n.findtext('duration') or 0)
+        actual = max(_vsum.values(), default=0)
         if actual < full_bar * 0.75:
             _is_pickup = True
 
@@ -3242,6 +3246,37 @@ _KEY_ACCS = {
 }
 
 
+# Display-only cross-staff patches for kern files whose voice runs far outside its staff.
+# {path substring: [(first measure, last measure, home staff, layer, display staff)]}
+# The notes stay in their layer (voice analysis is unchanged); only note@staff is set, so verovio draws them
+# on the other staff (cross-staff notation).
+_CROSS_STAFF_PATCHES = {
+    # 3rd voice (16ths, down to C3) is written in the bass staff in bars 5-7
+    'wtc1p07_es_dur': [(5, 7, 1, 3, 2)],
+}
+
+
+def _apply_cross_staff(mei_str: str, patches) -> str:
+    def _fix_layer(m, tgt):
+        body = re.sub(r'<(note|rest|chord)\b(?![^>]*\bstaff=)', r'<\1 staff="%d"' % tgt, m.group(2))
+        return m.group(1) + body + m.group(3)
+
+    def _fix_measure(m):
+        n = int(re.search(r'\bn="(\d+)"', m.group(1)).group(1))
+        body = m.group(2)
+        for (m0, m1, sn, ln, tgt) in patches:
+            if not (m0 <= n <= m1):
+                continue
+            def _fix_staff(ms, ln=ln, tgt=tgt):
+                inner = re.sub(r'(<layer\b[^>]*\bn="%d"[^>]*>)(.*?)(</layer>)' % ln,
+                               lambda mm: _fix_layer(mm, tgt), ms.group(2), flags=re.S)
+                return ms.group(1) + inner + ms.group(3)
+            body = re.sub(r'(<staff\b[^>]*\bn="%d"[^>]*>)(.*?)(</staff>)' % sn, _fix_staff, body, flags=re.S)
+        return m.group(1) + body + m.group(3)
+
+    return re.sub(r'(<measure\b[^>]*\bn="\d+"[^>]*>)(.*?)(</measure>)', _fix_measure, mei_str, flags=re.S)
+
+
 def _transpose_mei_pitches(mei_str: str, semitones: int) -> str:
     """Shift every note in an MEI string by `semitones` chromatic semitones.
     Updates the key signature and sets accid / accid.ges correctly."""
@@ -3921,6 +3956,14 @@ def render_score(path: str, version: str = "1", transpose_semitones: int = 0) ->
             _mei_fixed = re.sub(
                 r'<tie\s[^>]*startid="(#?[^"]+)"[^>]*endid="\1"[^>]*/>', '', _mei_raw)
             _vtk.loadData(_mei_fixed)
+            n_pages = _vtk.getPageCount()
+
+    # display-only cross-staff patches (see _CROSS_STAFF_PATCHES)
+    if ext == 'krn':
+        _pl = str(path).lower().replace('\\', '/')
+        _patch = next((v for k, v in _CROSS_STAFF_PATCHES.items() if k in _pl), None)
+        if _patch:
+            _vtk.loadData(_apply_cross_staff(_vtk.getMEI(), _patch))
             n_pages = _vtk.getPageCount()
 
     # apply chromatic transposition for kern files via MEI post-processing
